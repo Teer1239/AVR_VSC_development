@@ -187,16 +187,16 @@ your product documentation. Details per tool: [docs/LICENSES.md](docs/LICENSES.m
 
 | Job | Tool | Version policy |
 |---|---|---|
-| Compile | avr-gcc + binutils-avr / avr-libc | Ubuntu 24.04 packages; not pinned |
-| Flash, fuses | avrdude | Ubuntu 24.04 package; not pinned |
-| Debug | AVaRICE + avr-gdb | Ubuntu 24.04 packages; not pinned |
-| Format, checks | clang-format, clang-tidy | Ubuntu 24.04 packages; not pinned |
-| BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | Project script / Ubuntu 24.04 package |
-| Documentation | Doxygen + Graphviz | Ubuntu 24.04 packages; not pinned |
+| Compile | avr-gcc + binutils-avr / avr-libc | Ubuntu 26.04 packages; not pinned |
+| Flash, fuses | avrdude | Ubuntu 26.04 package; not pinned |
+| Debug | AVaRICE + avr-gdb | Ubuntu 26.04 packages; not pinned |
+| Format, checks | clang-format, clang-tidy | Ubuntu 26.04 packages; not pinned |
+| BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | Project script / Ubuntu 26.04 package |
+| Documentation | Doxygen + Graphviz | Ubuntu 26.04 packages; not pinned |
 | AI assistant | Claude Code (dev container feature) | latest, auto-updates |
 | Optional compiler | MPLAB XC8 | Not installed by default |
 
-The Dockerfile installs packages from Ubuntu 24.04 without version pins, so the exact
+The Dockerfile installs packages from Ubuntu 26.04 without version pins, so the exact
 tool versions can change when the image is rebuilt. Check the installed version with
 the tool's `--version` option when reproducing a build.
 

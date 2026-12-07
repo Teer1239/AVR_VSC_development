@@ -1,0 +1,83 @@
+# clang-format settings for BARR-C:2018 (Barr Group Embedded C Coding Standard).
+# Rule numbers below refer to BARR-C:2018.
+# clang-format only handles layout; naming and safety rules are in .clang-tidy / cppcheck.
+# Project adaptation A1: 'break' is indented with the case body (BARR-C 8.3.a
+# asks for it aligned with 'case'). The tool's layout is the project rule.
+# See docs/CODING-STANDARD.md.
+---
+Language: Cpp            # covers C and C++
+BasedOnStyle: LLVM
+
+# 1.2.a Line width: at most 80 characters
+ColumnLimit: 80
+
+# 3.4.a / 3.5.a Indentation: multiples of 4 spaces, never tabs
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+IndentCaseLabels: true          # 3.4.b case labels aligned, contents indented once
+IndentCaseBlocks: false
+IndentGotoLabels: false
+IndentPPDirectives: None        # 3.2.d '#' stays in column 1
+
+# 1.3.a/b Braces: always present, each on its own line, matching braces aligned
+BreakBeforeBraces: Allman
+InsertBraces: true
+AllowShortBlocksOnASingleLine: Never
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: None
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+
+# Spaces
+#  - one space after if/while/for/switch, around binary and assignment operators
+#  3.1.j function *definition*: one space between name and '(' so that one
+#        mention is easy to find; prototypes and calls: no space
+#  3.1.e pointer '*' in declarations: space on both sides  (uint8_t * p_buffer)
+SpaceBeforeParens: Custom
+SpaceBeforeParensOptions:
+  AfterControlStatements: true
+  AfterFunctionDeclarationName: false
+  AfterFunctionDefinitionName: true
+  AfterForeachMacros: true
+  AfterIfMacros: true
+PointerAlignment: Middle
+DerivePointerAlignment: false
+SpaceAfterCStyleCast: false
+SpacesInParens: Never
+SpaceBeforeAssignmentOperators: true
+SpacesBeforeTrailingComments: 2
+
+# 3.2.a-c Alignment of declaration blocks, assignments, struct members and macros
+AlignConsecutiveAssignments: Consecutive
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossEmptyLines: false
+  AcrossComments: false
+  AlignFunctionDeclarations: false
+  AlignFunctionPointers: false
+AlignConsecutiveMacros:
+  Enabled: true
+  AcrossComments: true
+AlignConsecutiveBitFields: Consecutive
+AlignTrailingComments: true
+AlignEscapedNewlines: Left
+AlignOperands: Align
+
+# 3.3.a One statement per line; 3.4.c readable wrapping of long lines
+# Return type on its own line in function definitions (as in the BARR-C examples)
+BreakAfterReturnType: AllDefinitions
+BinPackParameters: false
+BinPackArguments: false
+AllowAllParametersOfDeclarationOnNextLine: false
+BreakBeforeBinaryOperators: NonAssignment
+
+# 3.6.a LF line endings, newline at end of file, no reordering of includes
+LineEnding: LF
+InsertNewlineAtEOF: true
+MaxEmptyLinesToKeep: 2
+SortIncludes: Never
+ReflowComments: true
+...
