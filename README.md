@@ -45,20 +45,21 @@ macOS is not supported for flashing/debugging (Docker on macOS has no USB access
    git clone <your-repo-url> avr-project && cd avr-project && code .
    ```
 3. In VS Code: **Dev Containers: Reopen in Container**. The first build takes a few minutes.
-4. **Terminal > Run Task > Configure project** if you use something other than
-   ATmega640 / 16 MHz / Atmel-ICE.
+4. Check `project.mk` for the target configuration. Use **Terminal > Run Task >
+   Configure project** to select the MCU, compiler, clock, probe and interface for
+   your hardware. Do not assume a checked-out workspace uses the fallback defaults.
 5. `Ctrl+Shift+B` to build, task **Flash (configured probe)** to program, `F5` to debug.
 
 ## Everyday use
 
 The status bar shows quick-run buttons for **Build**, **Flash (configured probe)**,
 **Lint: all**, and **Debug AVR** when the configured probe and interface support
-debugging. The Debug AVR button starts the same session as `F5`. The first time,
+debugging. The Debug AVR button starts the same session as `F5`. The dev container
+installs the workspace debug-status-bar extension during setup; if it is missing,
 run `bash scripts/install-debug-statusbar.sh` in the container and reload the
-VS Code window to install the workspace extension. The other quick-run buttons
-use the recommended **Tasks Statusbar** extension; run **Dev Containers: Rebuild
-Container** to install it if needed. **Configure project** remains available from
-**Terminal > Run Task**.
+VS Code window. The other quick-run buttons use the recommended **Tasks Statusbar**
+extension; run **Dev Containers: Rebuild Container** to install it if needed.
+**Configure project** remains available from **Terminal > Run Task**.
 
 | Want to | VS Code | Terminal |
 |---|---|---|
@@ -109,8 +110,8 @@ shortcut.
 
 ## Choosing MCU, compiler and probe
 
-**Configure project** asks five questions and saves the answers in `project.mk`
-(committed, so everyone builds the same target):
+**Configure project** asks five questions and saves the answers in `project.mk`,
+the workspace's target configuration:
 
 | Question | Options | What happens |
 |---|---|---|
@@ -151,27 +152,15 @@ style of [src/main.c](src/main.c): type `/**` above a function and press Enter.
 
 ## AI-assisted development (Claude Code)
 
-The container installs **Claude Code** (CLI and VS Code extension). Open the Claude panel
-in VS Code, or run `claude` in the terminal, and sign in once. The sign-in is kept in a
-Docker volume, so it survives container rebuilds.
-
-The repository gives Claude the project's rules:
-
-| File | What it does |
-|---|---|
-| [`CLAUDE.md`](CLAUDE.md) | Coding standard, "run `make lint` before done", hardware rules |
-| [`.claude/settings.json`](.claude/settings.json) | Build/lint/docs run without prompts; flashing, debugger, `avrdude` and configuration changes ask first; fuse and lock-bit writes are denied |
-| `.claude/hooks/guard-hardware.sh` | Blocks any command that writes fuses or lock bits, also inside chained commands |
-| `.claude/hooks/format.sh` | Runs clang-format on every C/C++ file Claude edits |
-
-Personal overrides go in `.claude/settings.local.json` and `CLAUDE.local.md`; both are
-git-ignored. Claude Code needs a Claude subscription or API account; for commercial work
-use a plan whose terms exclude training on your code (Team, Enterprise or API).
+The dev container feature installs the **Claude Code CLI** and the recommended
+VS Code extension. Open the Claude panel in VS Code, or run `claude` in the terminal,
+and sign in. The repository's [CLAUDE.md](CLAUDE.md) describes the project coding and
+hardware rules. Claude Code requires a Claude subscription or API account; check the
+terms of the plan you use.
 
 ## Repository layout
 
 ```
-.claude/                   Claude Code permissions and hooks (shared)
 .devcontainer/             Dockerfile, devcontainer.json
 .vscode/                   tasks, F5 debug launch, IntelliSense config
 docs/                      setup guides, udev rules, coding standard, licenses, Doxygen main page
@@ -196,16 +185,20 @@ All default tools are open source and allow commercial use of the firmware you b
 One obligation reaches your product: include the **avr-libc BSD copyright notice** in
 your product documentation. Details per tool: [docs/LICENSES.md](docs/LICENSES.md).
 
-| Job | Tool | Version (tested 2026-12-07) |
+| Job | Tool | Version policy |
 |---|---|---|
-| Compile | avr-gcc + binutils-avr / avr-libc | 14.3 / 2.43 / 2.2.1 |
-| Flash, fuses | avrdude | 7.1 |
-| Debug | AVaRICE + avr-gdb | 2.14 / 17.1 |
-| Format, checks | clang-format, clang-tidy | 21 |
-| BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | — / 2.19 |
-| Documentation | Doxygen + Graphviz | 1.15 / 14.1 |
+| Compile | avr-gcc + binutils-avr / avr-libc | Ubuntu 24.04 packages; not pinned |
+| Flash, fuses | avrdude | Ubuntu 24.04 package; not pinned |
+| Debug | AVaRICE + avr-gdb | Ubuntu 24.04 packages; not pinned |
+| Format, checks | clang-format, clang-tidy | Ubuntu 24.04 packages; not pinned |
+| BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | Project script / Ubuntu 24.04 package |
+| Documentation | Doxygen + Graphviz | Ubuntu 24.04 packages; not pinned |
 | AI assistant | Claude Code (dev container feature) | latest, auto-updates |
-| Optional compiler | MPLAB XC8 | 3.10 (not tested) |
+| Optional compiler | MPLAB XC8 | Not installed by default |
+
+The Dockerfile installs packages from Ubuntu 24.04 without version pins, so the exact
+tool versions can change when the image is rebuilt. Check the installed version with
+the tool's `--version` option when reproducing a build.
 
 ## Hardware notes
 
