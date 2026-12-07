@@ -15,6 +15,9 @@
 #   make docs-check      Doxygen, failing on any warning (e.g. undocumented function)
 #   make lint            format-check + tidy + barr + cppcheck + docs-check
 #   make test            unit tests on the PC (GoogleTest, tests/unit/)
+#   make sim-test        run the firmware in simavr and check it (tests/sim/)
+#   make sim             run the firmware in simavr for SIM_MS ms, print pin/UART events
+#   make sim-gdb         simavr with a GDB server on :1234 ("Debug in simulator")
 #   make size / clean
 #   make EXTRA_CFLAGS=-Werror   build with extra compiler flags (CI uses -Werror)
 #
@@ -57,7 +60,7 @@ OBJCOPY := avr-objcopy
 SIZE    := avr-size
 AVRDUDE := avrdude -c $(PROGRAMMER) -p $(MCU) $(AVRDUDE_FLAGS)
 
-.PHONY: test all flash fuses-read ocd-enable gdbserver size clean format format-check tidy barr cppcheck lint docs docs-check docs-serve
+.PHONY: test sim sim-test sim-gdb all flash fuses-read ocd-enable gdbserver size clean format format-check tidy barr cppcheck lint docs docs-check docs-serve
 
 all: compile_commands.json $(BUILD)/$(TARGET).hex size
 
@@ -198,6 +201,34 @@ $(TEST_BUILD)/src:
 
 test: $(UNIT_BIN)
 	$(UNIT_BIN) --gtest_output=xml:$(TEST_BUILD)/unit-tests.xml $(GTEST_ARGS)
+
+# ---- Simulator (simavr) ----------------------------------------------------
+# simavr has no ATmega640 core; the ATmega1280 is the same chip with more flash
+# (same pins, peripherals, RAM and vector table), so it stands in for the 640.
+SIM_MCU   ?= $(if $(filter atmega640,$(MCU)),atmega1280,$(MCU))
+SIM_FREQ  := $(shell echo '$(F_CPU)' | sed 's/[uUlL]*$$//')
+SIM_MS    ?= 3000
+SIM_PINS  ?= B7
+SIM_UARTS ?= 0
+SIM_BUILD := $(BUILD)/sim
+SIMRUN    := $(SIM_BUILD)/simrun
+SIM_ENV   := SIMRUN=$(SIMRUN) FIRMWARE=$(BUILD)/$(TARGET).elf SIM_MCU=$(SIM_MCU) SIM_FREQ=$(SIM_FREQ)
+
+$(SIMRUN): tests/sim/simrun.c | $(SIM_BUILD)
+	$(HOST_CC) -std=gnu99 -O2 -Wall -Wextra -Werror -I/usr/include/simavr $< -lsimavr -o $@
+
+$(SIM_BUILD):
+	mkdir -p $@
+
+sim: $(BUILD)/$(TARGET).elf $(SIMRUN)
+	$(SIMRUN) -m $(SIM_MCU) -f $(SIM_FREQ) -t $(SIM_MS) $(SIM_PINS:%=-p %) $(SIM_UARTS:%=-u %) $<
+
+sim-test: $(BUILD)/$(TARGET).elf $(SIMRUN)
+	$(SIM_ENV) python3 -B -m unittest discover -v -s tests/sim -p 'test_*.py'
+
+sim-gdb: $(BUILD)/$(TARGET).elf
+	@echo "simavr: GDB server on :1234 for $(SIM_MCU) at $(SIM_FREQ) Hz (Ctrl+C to stop)"
+	simavr -g -m $(SIM_MCU) -f $(SIM_FREQ) $<
 
 clean:
 	rm -rf $(BUILD) compile_commands.json

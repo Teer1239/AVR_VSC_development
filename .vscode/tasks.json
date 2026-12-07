@@ -130,6 +130,47 @@
       "problemMatcher": []
     },
     {
+      "label": "Test: unit tests (PC)",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "test"
+      ],
+      "group": "test",
+      "problemMatcher": "$gcc",
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Test: simulator tests",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "sim-test"
+      ],
+      "group": "test",
+      "problemMatcher": "$gcc",
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Simulator: run firmware",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "sim"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
       "label": "Docs: build",
       "type": "process",
       "command": "make",

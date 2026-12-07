@@ -24,6 +24,23 @@
           "ignoreFailures": false
         }
       ]
+    },
+    {
+      "name": "Debug in simulator (simavr)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/firmware.elf",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/avr-gdb",
+      "miDebuggerServerAddress": "localhost:1234",
+      "debugServerPath": "/usr/bin/make",
+      "debugServerArgs": "sim-gdb",
+      "debugServerCwd": "${workspaceFolder}",
+      "serverStarted": "listening on port",
+      "serverLaunchTimeout": 30000,
+      "preLaunchTask": "Build"
     }
   ]
 }

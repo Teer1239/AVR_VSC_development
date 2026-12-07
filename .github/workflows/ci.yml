@@ -58,6 +58,10 @@ jobs:
         if: success() || failure()
         run: $IN_CONTAINER make test
 
+      - name: Simulator tests (simavr)
+        if: success() || failure()
+        run: $IN_CONTAINER make sim-test
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
