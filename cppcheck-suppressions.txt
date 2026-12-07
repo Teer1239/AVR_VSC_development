@@ -1,0 +1,3 @@
+# Project-wide cppcheck suppressions (general bug checks; no MISRA addon).
+# Keep each one justified. For a single line, prefer an inline comment:
+#   // cppcheck-suppress <id> ; reason

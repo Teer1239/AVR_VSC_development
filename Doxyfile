@@ -1,0 +1,77 @@
+# Doxygen configuration for this AVR project (Doxygen 1.15).
+# Only settings that differ from Doxygen's defaults are listed.
+# Build with "make docs" or the VS Code task "Docs: build"; output in build/docs/html.
+# Values in $(...) come from the Makefile (MCU, F_CPU, ...).
+
+#---- Project ---------------------------------------------------------------
+PROJECT_NAME           = "$(DOXY_PROJECT_NAME)"
+PROJECT_NUMBER         = "$(DOXY_PROJECT_NUMBER)"
+PROJECT_BRIEF          = "Firmware for $(DOXY_MCU)"
+OUTPUT_DIRECTORY       = build/docs
+CREATE_SUBDIRS         = NO
+
+#---- C, not C++ ------------------------------------------------------------
+OPTIMIZE_OUTPUT_FOR_C  = YES
+TYPEDEF_HIDES_STRUCT   = YES
+JAVADOC_AUTOBRIEF      = NO
+QT_AUTOBRIEF           = NO
+MARKDOWN_SUPPORT       = YES
+TAB_SIZE               = 4
+
+#---- What to document ------------------------------------------------------
+INPUT                  = src include docs/mainpage.md
+USE_MDFILE_AS_MAINPAGE = docs/mainpage.md
+FILE_PATTERNS          = *.c *.h *.md
+RECURSIVE              = YES
+EXCLUDE_PATTERNS       = */build/*
+EXTRACT_ALL            = NO
+EXTRACT_STATIC         = YES
+EXTRACT_PRIVATE        = NO
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+
+#---- AVR macros the parser would otherwise trip over -----------------------
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = __DOXYGEN__ \
+                         $(DOXY_MCU_DEFINE)=1 \
+                         F_CPU=$(DOXY_F_CPU) \
+                         "ISR(vector, ...)=void vector(void)" \
+                         "PROGMEM=" \
+                         "EEMEM=" \
+                         "__attribute__(x)="
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = src include
+
+#---- Warnings: gcc format so VS Code shows them in Problems ----------------
+QUIET                  = YES
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_IF_INCOMPLETE_DOC = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = $(DOXY_WARN_AS_ERROR)
+WARN_FORMAT            = "$file:$line: $text"
+WARN_LOGFILE           =
+
+#---- Output ----------------------------------------------------------------
+GENERATE_HTML          = YES
+HTML_OUTPUT            = html
+GENERATE_TREEVIEW      = YES
+HTML_COLORSTYLE        = AUTO_LIGHT
+SEARCHENGINE           = YES
+GENERATE_LATEX         = NO
+
+#---- Graphs (Graphviz) -----------------------------------------------------
+HAVE_DOT               = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+DOT_GRAPH_MAX_NODES    = 50
