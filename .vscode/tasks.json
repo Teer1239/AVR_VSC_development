@@ -61,6 +61,21 @@
       }
     },
     {
+      "label": "Install MPLAB XC8",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/install-xc8.sh",
+        "${input:xc8Version}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always",
+        "focus": true
+      }
+    },
+    {
       "label": "Flash (configured probe)",
       "type": "process",
       "command": "make",
@@ -213,6 +228,12 @@
         "avrispmk2"
       ],
       "default": "atmelice"
+    },
+    {
+      "id": "xc8Version",
+      "type": "promptString",
+      "description": "MPLAB XC8 version to install (see microchip.com/xc8)",
+      "default": "3.10"
     }
   ]
 }

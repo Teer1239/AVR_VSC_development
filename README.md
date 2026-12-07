@@ -73,6 +73,7 @@ extension; run **Dev Containers: Rebuild Container** to install it if needed.
 | BARR-C rule check only | Task *Lint: BARR-C rules* | `make barr` |
 | Build / view docs | Tasks *Docs: build* / *Docs: serve* | `make docs` / `make docs-serve` |
 | Change MCU, clock, compiler, probe | Task *Configure project* | `scripts/configure.sh` |
+| Install MPLAB XC8 | Task *Install MPLAB XC8*, or offered by *Configure project* | `bash scripts/install-xc8.sh` |
 | Clean | Task *Clean* | `make clean` |
 
 Run *Docs: serve* to build the documentation and start its local server; VS Code forwards
@@ -116,7 +117,7 @@ the workspace's target configuration:
 | Question | Options | What happens |
 |---|---|---|
 | MCU | common parts, or any name via *Configure project (type MCU name)* | Rejected if avr-gcc/avr-libc or avrdude don't know it |
-| Compiler | `gcc` (avr-gcc, default), `xc8` | `xc8` only if enabled in the container (see below) |
+| Compiler | `gcc` (avr-gcc, default), `xc8` | If `xc8` is picked but not installed, it offers to install it (see below) |
 | Clock | 1 to 24 MHz | Sets `F_CPU` and a safe JTAG/ISP clock |
 | Interface | `auto`, jtag, updi, pdi, tpi, debugwire, isp | `auto` picks the best interface the chip *and* probe support |
 | Probe | Atmel-ICE, Olimex AVR-ISP-MK2 | Picks the matching avrdude programmer |
@@ -124,9 +125,15 @@ the workspace's target configuration:
 Debugging works with the Atmel-ICE on JTAG, PDI and debugWIRE chips. UPDI chips
 (ATmega4809, AVR-Dx, tinyAVR 0/1/2) and the AVR-ISP-MK2 can build and flash only.
 
-**Microchip XC8** (proprietary, free mode) is not installed in the default container.
-The project can use it if `xc8-cc` is installed separately. Never push an image containing
-XC8 to a public registry; XC8 may not be redistributed.
+**Microchip MPLAB XC8** (proprietary, Free mode) is installed on demand. Pick `xc8` in
+*Configure project*: if it is missing, the task asks to download and install it, and you
+accept Microchip's license by typing `yes`. You can also run the task **Install MPLAB XC8**
+(or `bash scripts/install-xc8.sh 3.10`). It goes into the Docker volume `microchip-xc8`
+mounted at `/opt/microchip`, so it survives container rebuilds, is shared by your
+projects on this machine, and is never part of the image (XC8 may not be redistributed).
+If the download link changes, download the Linux installer from microchip.com/xc8 and run
+`XC8_URL=file:///path/to/installer.run bash scripts/install-xc8.sh <version>`.
+To remove it: `docker volume rm microchip-xc8` on the host.
 
 ## Coding standard
 
@@ -194,7 +201,7 @@ your product documentation. Details per tool: [docs/LICENSES.md](docs/LICENSES.m
 | BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | Project script / Ubuntu 26.04 package |
 | Documentation | Doxygen + Graphviz | Ubuntu 26.04 packages; not pinned |
 | AI assistant | Claude Code (dev container feature) | latest, auto-updates |
-| Optional compiler | MPLAB XC8 | Not installed by default |
+| Optional compiler | MPLAB XC8 | Installed on demand into a volume (default version 3.10) |
 
 The Dockerfile installs packages from Ubuntu 26.04 without version pins, so the exact
 tool versions can change when the image is rebuilt. Check the installed version with

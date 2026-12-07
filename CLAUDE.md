@@ -58,6 +58,8 @@ the case body, avr-libc `ISR()` names). The essentials:
 ## Project layout
 
 - `src/` sources, `include/` public headers, `build/` output (not in git).
+- Never run `scripts/install-xc8.sh` or set `XC8_ACCEPT_LICENSE`: installing XC8
+  means accepting Microchip's license, which only the user can do.
 - `project.mk` holds MCU, clock, compiler and probe; change it only through
   `scripts/configure.sh` and only when asked.
 - Don't edit `.devcontainer/`, `.clang-format`, `.clang-tidy` or the Doxyfile unless the
