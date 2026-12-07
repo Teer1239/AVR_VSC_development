@@ -1,0 +1,48 @@
+{
+  "name": "AVR firmware",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "remoteUser": "vscode",
+  "updateRemoteUserUID": true,
+  "runArgs": [
+    "--device-cgroup-rule=c 189:* rwm"
+  ],
+  "mounts": [
+    "source=/dev/bus/usb,target=/dev/bus/usb,type=bind"
+  ],
+  "features": {
+    "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
+  },
+  "postCreateCommand": "make compile_commands.json && bash scripts/install-debug-statusbar.sh",
+  "forwardPorts": [
+    8000
+  ],
+  "portsAttributes": {
+    "8000": {
+      "label": "AVR documentation",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "anthropic.claude-code",
+        "cschlosser.doxdocgen",
+        "hediet.tasks-statusbar",
+        "ms-vscode.cpptools"
+      ],
+      "settings": {
+        "C_Cpp.clang_format_path": "/usr/bin/clang-format",
+        "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+        "C_Cpp.default.compilerPath": "/usr/bin/avr-gcc",
+        "C_Cpp.formatting": "clangFormat",
+        "editor.formatOnSave": true,
+        "files.associations": {
+          "*.h": "c"
+        }
+      }
+    }
+  }
+}

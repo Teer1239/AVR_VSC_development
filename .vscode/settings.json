@@ -1,0 +1,16 @@
+{
+  "C_Cpp.clang_format_path": "/usr/bin/clang-format",
+  "C_Cpp.default.compileCommands": "${workspaceFolder}/compile_commands.json",
+  "C_Cpp.default.compilerPath": "/usr/bin/avr-gcc",
+  "C_Cpp.formatting": "clangFormat",
+  "tasksStatusbar.taskLabelFilter": "^(Build|Flash \\(configured probe\\)|Lint: all)$",
+  "debug.openDebug": "openOnSessionStart",
+  "debug.toolBarLocation": "docked",
+  "editor.formatOnSave": true,
+  "files.associations": {
+    "*.h": "c"
+  },
+  "[c]": {
+    "editor.defaultFormatter": "ms-vscode.cpptools"
+  }
+}

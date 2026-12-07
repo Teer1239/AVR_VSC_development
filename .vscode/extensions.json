@@ -1,0 +1,8 @@
+{
+  "recommendations": [
+    "anthropic.claude-code",
+    "cschlosser.doxdocgen",
+    "hediet.tasks-statusbar",
+    "ms-vscode.cpptools"
+  ]
+}

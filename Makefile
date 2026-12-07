@@ -102,7 +102,7 @@ endif
 
 # ---- Code quality ----------------------------------------------------------
 HDRS     := $(wildcard src/*.h include/*.h)
-GCC_ARGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -std=gnu99 -Isrc
+GCC_ARGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Og -std=gnu99 -Isrc
 
 # compile_commands.json tells clang-tidy and VS Code IntelliSense the exact flags.
 # Always uses avr-gcc flags (clang understands them), also when building with XC8.

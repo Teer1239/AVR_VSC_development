@@ -47,23 +47,65 @@ macOS is not supported for flashing/debugging (Docker on macOS has no USB access
 3. In VS Code: **Dev Containers: Reopen in Container**. The first build takes a few minutes.
 4. **Terminal > Run Task > Configure project** if you use something other than
    ATmega640 / 16 MHz / Atmel-ICE.
-5. `Ctrl+Shift+B` to build, task **Flash (Atmel-ICE)** to program, `F5` to debug.
+5. `Ctrl+Shift+B` to build, task **Flash (configured probe)** to program, `F5` to debug.
 
 ## Everyday use
+
+The status bar shows quick-run buttons for **Build**, **Flash (configured probe)**,
+**Lint: all**, and **Debug AVR** when the configured probe and interface support
+debugging. The Debug AVR button starts the same session as `F5`. The first time,
+run `bash scripts/install-debug-statusbar.sh` in the container and reload the
+VS Code window to install the workspace extension. The other quick-run buttons
+use the recommended **Tasks Statusbar** extension; run **Dev Containers: Rebuild
+Container** to install it if needed. **Configure project** remains available from
+**Terminal > Run Task**.
 
 | Want to | VS Code | Terminal |
 |---|---|---|
 | Build | `Ctrl+Shift+B` | `make` |
-| Flash | Task *Flash (Atmel-ICE)* | `make flash` |
-| Debug (flash + break at `main`) | `F5` | `make gdbserver` + `avr-gdb` |
+| Flash | Status-bar button *Flash (configured probe)* | `make flash` |
+| Debug (flash + break at `main`) | Status-bar button *Debug AVR*, **Run and Debug**, or `F5` | `make gdbserver` + `avr-gdb` |
 | Read fuses | Task *Read fuses* | `make fuses-read` |
 | Enable on-chip debug (once per chip, JTAG) | Task *Enable on-chip debug (OCDEN fuse)* | `make ocd-enable` |
 | Format code | Automatic on save | `make format` |
 | Check everything before commit | Task *Lint: all* | `make lint` |
 | BARR-C rule check only | Task *Lint: BARR-C rules* | `make barr` |
-| Build / view docs | Tasks *Docs: build* / *Docs: open in browser* | `make docs` / `make docs-serve` |
+| Build / view docs | Tasks *Docs: build* / *Docs: serve* | `make docs` / `make docs-serve` |
 | Change MCU, clock, compiler, probe | Task *Configure project* | `scripts/configure.sh` |
 | Clean | Task *Clean* | `make clean` |
+
+Run *Docs: serve* to build the documentation and start its local server; VS Code forwards
+port 8000 and offers to open it in your browser.
+
+### Keyboard shortcuts
+
+`Ctrl+Shift+B` already builds the project. To add shortcuts for the other quick
+actions, open **Preferences: Open Keyboard Shortcuts (JSON)** in VS Code and add
+these entries inside the top-level array:
+
+```json
+[
+  {
+    "key": "ctrl+alt+p",
+    "command": "workbench.action.tasks.runTask",
+    "args": "Configure project"
+  },
+  {
+    "key": "ctrl+alt+m",
+    "command": "workbench.action.tasks.runTask",
+    "args": "Configure project (type MCU name)"
+  },
+  {
+    "key": "ctrl+alt+l",
+    "command": "workbench.action.tasks.runTask",
+    "args": "Lint: all"
+  }
+]
+```
+
+VS Code stores keyboard shortcuts in your personal settings, not in the project,
+so add these once on each machine. Change a key if it conflicts with an existing
+shortcut.
 
 ## Choosing MCU, compiler and probe
 
@@ -81,9 +123,9 @@ macOS is not supported for flashing/debugging (Docker on macOS has no USB access
 Debugging works with the Atmel-ICE on JTAG, PDI and debugWIRE chips. UPDI chips
 (ATmega4809, AVR-Dx, tinyAVR 0/1/2) and the AVR-ISP-MK2 can build and flash only.
 
-**Microchip XC8** (proprietary, free mode) is optional: set `"INSTALL_XC8": "true"` in
-`.devcontainer/devcontainer.json` and rebuild the container. Never push that image to a
-public registry; XC8 may not be redistributed.
+**Microchip XC8** (proprietary, free mode) is not installed in the default container.
+The project can use it if `xc8-cc` is installed separately. Never push an image containing
+XC8 to a public registry; XC8 may not be redistributed.
 
 ## Coding standard
 
@@ -130,7 +172,7 @@ use a plan whose terms exclude training on your code (Team, Enterprise or API).
 
 ```
 .claude/                   Claude Code permissions and hooks (shared)
-.devcontainer/             Dockerfile, devcontainer.json, optional XC8 installer
+.devcontainer/             Dockerfile, devcontainer.json
 .vscode/                   tasks, F5 debug launch, IntelliSense config
 docs/                      setup guides, udev rules, coding standard, licenses, Doxygen main page
 include/                   public headers (empty for now)
@@ -145,7 +187,8 @@ Makefile                   build, flash, debug, lint, docs
 project.mk                 current target settings (written by Configure project)
 ```
 
-Generated files (`build/`, `compile_commands.json`) are not committed; see `.gitignore`.
+Generated files (`build/`, `compile_commands.json`, and the generated IntelliSense
+configuration) are not committed; see `.gitignore`.
 
 ## Tools and licenses
 

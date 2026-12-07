@@ -1,0 +1,218 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Build",
+      "type": "process",
+      "command": "make",
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$gcc",
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Clean",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "clean"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Configure project",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/configure.sh",
+        "${input:mcu}",
+        "${input:compiler}",
+        "${input:clock}",
+        "${input:interface}",
+        "${input:probe}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Configure project (type MCU name)",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/configure.sh",
+        "${input:customMcu}",
+        "${input:compiler}",
+        "${input:clock}",
+        "${input:interface}",
+        "${input:probe}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    },
+    {
+      "label": "Flash (configured probe)",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "flash"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Read fuses",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "fuses-read"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Enable on-chip debug (OCDEN fuse)",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "ocd-enable"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Format code",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "format"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint: all",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "lint"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint: BARR-C rules",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "barr"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Docs: build",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "docs"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Docs: serve",
+      "type": "process",
+      "command": "make",
+      "args": [
+        "docs-serve"
+      ],
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "avr-docs-server",
+        "pattern": [
+          {
+            "regexp": "^(?!)$",
+            "kind": "file",
+            "file": 0,
+            "message": 0
+          }
+        ],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Serving HTTP on",
+          "endsPattern": "Serving HTTP on"
+        }
+      },
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always"
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "mcu",
+      "type": "pickString",
+      "description": "Select the target MCU",
+      "options": [
+        "atmega640",
+        "atmega328p",
+        "atmega4809",
+        "avr128da48",
+        "attiny85"
+      ],
+      "default": "atmega640"
+    },
+    {
+      "id": "customMcu",
+      "type": "promptString",
+      "description": "Enter the MCU name supported by avr-gcc and avrdude",
+      "default": "atmega640"
+    },
+    {
+      "id": "compiler",
+      "type": "pickString",
+      "description": "Select the compiler",
+      "options": [
+        "gcc",
+        "xc8"
+      ],
+      "default": "gcc"
+    },
+    {
+      "id": "clock",
+      "type": "promptString",
+      "description": "Enter the target clock frequency in Hz",
+      "default": "16000000"
+    },
+    {
+      "id": "interface",
+      "type": "pickString",
+      "description": "Select the programming interface",
+      "options": [
+        "auto",
+        "jtag",
+        "updi",
+        "pdi",
+        "tpi",
+        "debugwire",
+        "isp"
+      ],
+      "default": "auto"
+    },
+    {
+      "id": "probe",
+      "type": "pickString",
+      "description": "Select the programming probe",
+      "options": [
+        "atmelice",
+        "avrispmk2"
+      ],
+      "default": "atmelice"
+    }
+  ]
+}

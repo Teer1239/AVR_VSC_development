@@ -1,0 +1,32 @@
+{
+  "name": "avr-debug-statusbar",
+  "displayName": "AVR Debug Status Bar",
+  "description": "Adds a status bar button to start supported AVR debug sessions.",
+  "version": "0.1.0",
+  "publisher": "avr-vscode-development",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Teer1239/AVR_VSC_development.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "files": [
+    "extension.js"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "avrDebugStatusbar.start",
+        "title": "Start AVR Debugging"
+      }
+    ]
+  }
+}

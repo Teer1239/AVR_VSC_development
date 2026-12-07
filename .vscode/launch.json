@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug AVR (Atmel-ICE)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/firmware.elf",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/avr-gdb",
+      "miDebuggerServerAddress": "localhost:4242",
+      "debugServerPath": "/usr/bin/make",
+      "debugServerArgs": "gdbserver",
+      "debugServerCwd": "${workspaceFolder}",
+      "serverStarted": "Waiting for connection",
+      "serverLaunchTimeout": 30000,
+      "preLaunchTask": "Build",
+      "setupCommands": [
+        {
+          "description": "Load firmware onto the target",
+          "text": "load",
+          "ignoreFailures": false
+        }
+      ]
+    }
+  ]
+}

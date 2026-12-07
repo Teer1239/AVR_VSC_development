@@ -7,18 +7,18 @@
  * your board.
  */
 
-#include <stdint.h>
 #include <avr/io.h>
+#include <stdint.h>
 #include <util/delay.h>
 
 /** @brief Data direction register of the LED port. */
-#define LED_DDR       DDRB
+#define LED_DDR DDRB
 /** @brief Output register of the LED port. */
-#define LED_PORT      PORTB
+#define LED_PORT PORTB
 /** @brief Bit number of the LED pin within its port. */
-#define LED_BIT       PB7
+#define LED_BIT PB7
 /** @brief Bit mask of the LED pin. */
-#define LED_MASK      ((uint8_t)(1U << LED_BIT))
+#define LED_MASK ((uint8_t)(1U << LED_BIT))
 /** @brief Half of the blink period, in milliseconds. */
 #define BLINK_HALF_MS (500U)
 
@@ -27,16 +27,13 @@
  *
  * @return Never returns.
  */
-int
-main (void)
-{
-    LED_DDR |= LED_MASK;
+int main(void) {
+  LED_DDR |= LED_MASK;
 
-    for (;;)
-    {
-        LED_PORT ^= LED_MASK;
-        _delay_ms(BLINK_HALF_MS);
-    }
+  for (;;) {
+    LED_PORT ^= LED_MASK;
+    _delay_ms(BLINK_HALF_MS);
+  }
 }
 
 /*** end of file ***/

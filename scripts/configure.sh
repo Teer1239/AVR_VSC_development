@@ -28,7 +28,7 @@ echo '#include <avr/io.h>' | avr-gcc -mmcu="$MCU" -E -x c - >/dev/null 2>&1 \
 case "$COMPILER" in
   gcc) ;;
   xc8) command -v xc8-cc >/dev/null \
-         || die "XC8 is not installed. Set INSTALL_XC8 to \"true\" in .devcontainer/devcontainer.json and rebuild the container." ;;
+         || die "XC8 is not installed. Install xc8-cc in the container before selecting this compiler." ;;
   *)   die "compiler must be gcc or xc8" ;;
 esac
 
