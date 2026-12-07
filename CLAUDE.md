@@ -11,7 +11,10 @@ runs inside the dev container; see README.md for the tool list.
    Fix findings in the code. Do not add suppressions, `NOLINT` or
    `cppcheck-suppress` / `barr-ignore` comments unless the user agrees; if they do, write the reason
    next to it and, for project-wide ones, in `cppcheck-suppressions.txt`.
-3. Report the `make size` output when flash or RAM use changed.
+3. `make test` (GoogleTest unit tests on the PC) and `make sim-test` (firmware in
+   the simavr simulator) pass. New logic goes in a module without register access,
+   with a `tests/unit/test_<module>.cpp`; hardware access stays in thin drivers.
+4. Report the `make size` output when flash or RAM use changed.
 
 ## Coding standard: BARR-C:2018
 
@@ -58,6 +61,8 @@ the case body, avr-libc `ISR()` names). The essentials:
 ## Project layout
 
 - `src/` sources, `include/` public headers, `build/` output (not in git).
+- `tests/unit/` GoogleTest tests (C++, PC), `tests/sim/` simulator tests (Python,
+  simavr). `.github/workflows/ci.yml` runs build, lint and both test sets.
 - Never run `scripts/install-xc8.sh` or set `XC8_ACCEPT_LICENSE`: installing XC8
   means accepting Microchip's license, which only the user can do.
 - `project.mk` holds MCU, clock, compiler and probe; change it only through

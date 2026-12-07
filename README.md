@@ -14,6 +14,8 @@ choice away. Works on **Windows (WSL2)** and **Linux**.
 - [Everyday use](#everyday-use)
 - [Choosing MCU, compiler and probe](#choosing-mcu-compiler-and-probe)
 - [Coding standard](#coding-standard)
+- [Testing and simulation](#testing-and-simulation)
+- [Automatic checks (CI)](#automatic-checks-ci)
 - [Documentation](#documentation)
 - [AI-assisted development (Claude Code)](#ai-assisted-development-claude-code)
 - [Repository layout](#repository-layout)
@@ -71,6 +73,10 @@ extension; run **Dev Containers: Rebuild Container** to install it if needed.
 | Format code | Automatic on save | `make format` |
 | Check everything before commit | Task *Lint: all* | `make lint` |
 | BARR-C rule check only | Task *Lint: BARR-C rules* | `make barr` |
+| Unit tests on the PC (GoogleTest) | Task *Test: unit tests (PC)* | `make test` |
+| Firmware tests in the simulator | Task *Test: simulator tests* | `make sim-test` |
+| Run firmware in the simulator | Task *Simulator: run firmware* | `make sim` |
+| Debug without hardware | **Run and Debug** > *Debug in simulator (simavr)* | `make sim-gdb` + `avr-gdb` |
 | Build / view docs | Tasks *Docs: build* / *Docs: serve* | `make docs` / `make docs-serve` |
 | Change MCU, clock, compiler, probe | Task *Configure project* | `scripts/configure.sh` |
 | Install MPLAB XC8 | Task *Install MPLAB XC8*, or offered by *Configure project* | `bash scripts/install-xc8.sh` |
@@ -151,6 +157,69 @@ The code follows the Barr Group **Embedded C Coding Standard, BARR-C:2018**.
 Run `make lint` before every commit. Every BARR-C rule, the tool that checks it, and what still
 needs a human review: [docs/CODING-STANDARD.md](docs/CODING-STANDARD.md).
 
+## Testing and simulation
+
+Two kinds of automated tests, both in the container and in CI:
+
+| | Unit tests | Simulator tests |
+|---|---|---|
+| Runs | your C modules, compiled for the PC | the real `build/firmware.elf` in simavr |
+| Written in | C++ with GoogleTest, `tests/unit/test_<module>.cpp` | Python `unittest`, `tests/sim/test_*.py` |
+| Checks | logic: state machines, parsers, calculations | timing, pin levels, UART output |
+| Command | `make test` | `make sim-test` |
+
+**Keep hardware access in thin driver modules.** Only modules that don't touch
+registers compile on the PC. The example shows the split: `src/blink.c` is the timing
+logic (tested in `tests/unit/test_blink.cpp`), `src/led.c` the LED register access,
+and `main.c` ties them together.
+
+**Add a unit test:** for `src/foo.c`, create `tests/unit/test_foo.cpp`; `make test`
+finds it and compiles `src/foo.c` with it. Include C headers inside `extern "C" { }`.
+Tests run with AddressSanitizer and UndefinedBehaviorSanitizer, so out-of-bounds
+access or signed overflow fails the test. Pass GoogleTest options with
+`make test GTEST_ARGS=--gtest_filter=Blink.*`.
+
+**Simulator tests** run the firmware with `tests/sim/simrun` (a small runner built on
+simavr's library) and get every pin change and UART line with its simulated time:
+
+```python
+import simavr
+result = simavr.run(3000, pins=["B7"], uarts=[0])   # 3 s of simulated time
+result.edges("B7")      # times in microseconds at which PB7 changed
+result.lines("0")       # text lines sent on UART0
+```
+
+`make sim` prints the same events for a quick look (`make sim SIM_MS=5000 SIM_PINS="B7 E1"`).
+To end a simulation early, the firmware can run `cli(); sleep_cpu();`.
+
+**Debug without hardware:** pick *Debug in simulator (simavr)* in **Run and Debug**.
+It starts simavr with a GDB server on port 1234 and stops at `main`, with breakpoints,
+stepping and variables as on the real chip.
+
+**ATmega640 in simavr:** simavr has no ATmega640 model. The Makefile uses its
+**ATmega1280** model instead (`SIM_MCU`): the same chip family with the same pins,
+peripherals, RAM and vector table, only with 128 KB instead of 64 KB flash. `make size`
+still checks against the ATmega640. For other MCUs, `SIM_MCU` defaults to the MCU
+itself; `simavr --list-cores` shows what simavr supports (no UPDI parts such as the
+ATmega4809 or AVR-Dx). The simulator is not cycle-exact for every peripheral, so
+confirm timing-critical code on the board.
+
+## Automatic checks (CI)
+
+`.github/workflows/ci.yml` runs on every pull request, on pushes to `main` and on demand
+(**Actions > CI > Run workflow**). It builds the image from `.devcontainer/Dockerfile`,
+so CI uses the same tool versions as your container, and runs:
+
+1. `make EXTRA_CFLAGS=-Werror` (a compiler warning fails the build)
+2. `make -k lint`
+3. `make test`
+4. `make sim-test`
+
+The firmware (`.elf`, `.hex`, `.map`) and the unit test report are attached to each run
+as artifacts. The image layers are cached between runs, so only the first run rebuilds
+the image fully. To make the checks required before merging, turn on branch protection
+for `main` in the repository settings and require the *Build and check* check.
+
 ## Documentation
 
 `make docs` writes HTML with call and include graphs to `build/docs/html`.
@@ -170,16 +239,19 @@ terms of the plan you use.
 ```
 .devcontainer/             Dockerfile, devcontainer.json
 .vscode/                   tasks, F5 debug launch, IntelliSense config
+.github/workflows/ci.yml   automatic checks on GitHub (build, lint, tests)
 docs/                      setup guides, udev rules, coding standard, licenses, Doxygen main page
 include/                   public headers (empty for now)
 scripts/configure.sh       MCU / compiler / probe configuration
 scripts/barr_check.py      BARR-C:2018 rule checker
-src/                       firmware sources (main.c: blink example)
+src/                       firmware sources (blink example: main.c, blink.c logic, led.c driver)
+tests/unit/                GoogleTest unit tests, run on the PC (make test)
+tests/sim/                 simavr runner and simulator tests (make sim-test)
 .clang-format .clang-tidy  coding standard (layout / checks)
 cppcheck-suppressions.txt  justified cppcheck suppressions
 Doxyfile                   Doxygen settings
 CLAUDE.md                  rules for AI-assisted development
-Makefile                   build, flash, debug, lint, docs
+Makefile                   build, flash, debug, lint, tests, simulator, docs
 project.mk                 current target settings (written by Configure project)
 ```
 
@@ -200,6 +272,9 @@ your product documentation. Details per tool: [docs/LICENSES.md](docs/LICENSES.m
 | Format, checks | clang-format, clang-tidy | Ubuntu 26.04 packages; not pinned |
 | BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | Project script / Ubuntu 26.04 package |
 | Documentation | Doxygen + Graphviz | Ubuntu 26.04 packages; not pinned |
+| Unit tests | GoogleTest + g++ | Ubuntu 26.04 packages; not pinned |
+| Simulator | simavr (library and CLI) | Ubuntu 26.04 packages; not pinned |
+| CI | GitHub Actions | `.github/workflows/ci.yml` |
 | AI assistant | Claude Code (dev container feature) | latest, auto-updates |
 | Optional compiler | MPLAB XC8 | Installed on demand into a volume (default version 3.10) |
 
@@ -209,7 +284,7 @@ the tool's `--version` option when reproducing a build.
 
 ## Hardware notes
 
-- `src/main.c` assumes an LED on **PB7** and a 16 MHz crystal (Arduino-Mega style). Adjust
+- `src/led.c` assumes an LED on **PB7** and a 16 MHz crystal (Arduino-Mega style). Adjust
   for your board.
 - A new ATmega640 runs at **1 MHz** (internal 8 MHz / 8). Choose clock `1000000` until the
   clock fuses are set, or JTAG/ISP will be too fast.

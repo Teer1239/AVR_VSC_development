@@ -31,6 +31,9 @@ tools, not the firmware they produce.
 | Graphviz | EPL-1.0 | Graph drawing tool only. |
 | Doxygen Documentation Generator extension (`cschlosser.doxdocgen`) | MIT | Editor helper only. |
 | cppcheck | GPL-3.0 | Checking tool only; no effect on your code. |
+| GoogleTest (`libgtest-dev`) | BSD-3-Clause | Linked only into the unit test program on the PC, never into the firmware. If you ever ship test binaries, include its notice. |
+| simavr (`simavr`, `libsimavr-dev`) | GPL-3.0-or-later | Simulator only; the firmware runs *in* it and is not affected. `tests/sim/simrun.c` links libsimavr, so that one test tool file is GPL-3.0-or-later (marked in its header). Keep it in the repository as source; it is never part of a product. |
+| GitHub Actions used by CI (`actions/checkout`, `actions/upload-artifact`, `docker/setup-buildx-action`, `docker/build-push-action`) | MIT / Apache-2.0 | Run on GitHub's servers; nothing ends up in your firmware. |
 | `scripts/barr_check.py` | Part of this project | Written for this project; BARR-C:2018 itself is © Barr Group and free to download, so the rule texts are not copied, only rule numbers. |
 | Claude Code (CLI + VS Code extension) | Proprietary, Anthropic's terms | Installed by the dev container feature when the container is built; don't publish an image that contains it. Code it writes for you is yours to use under Anthropic's Commercial Terms (Team/Enterprise/API); check the terms of the plan you use. Commercial plans don't train on your code. |
 | VS Code C/C++ extension (`ms-vscode.cpptools`) | Microsoft license | Free to use with VS Code for commercial work; it may only be used with Microsoft's VS Code products. |
