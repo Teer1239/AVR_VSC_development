@@ -14,6 +14,7 @@
 #   make docs            Doxygen HTML in build/docs/html (warnings shown, not fatal)
 #   make docs-check      Doxygen, failing on any warning (e.g. undocumented function)
 #   make lint            format-check + tidy + barr + cppcheck + docs-check
+#   make test            unit tests on the PC (GoogleTest, tests/unit/)
 #   make size / clean
 #   make EXTRA_CFLAGS=-Werror   build with extra compiler flags (CI uses -Werror)
 #
@@ -56,7 +57,7 @@ OBJCOPY := avr-objcopy
 SIZE    := avr-size
 AVRDUDE := avrdude -c $(PROGRAMMER) -p $(MCU) $(AVRDUDE_FLAGS)
 
-.PHONY: all flash fuses-read ocd-enable gdbserver size clean format format-check tidy barr cppcheck lint docs docs-check docs-serve
+.PHONY: test all flash fuses-read ocd-enable gdbserver size clean format format-check tidy barr cppcheck lint docs docs-check docs-serve
 
 all: compile_commands.json $(BUILD)/$(TARGET).hex size
 
@@ -167,6 +168,36 @@ docs-serve: docs
 	python3 -u -m http.server $(DOCS_PORT) --bind 127.0.0.1 --directory $(BUILD)/docs/html
 
 lint: format-check tidy barr cppcheck docs-check
+
+# ---- Unit tests on the PC (GoogleTest) ------------------------------------
+# tests/unit/test_<module>.cpp tests src/<module>.c. Both are compiled with the PC's
+# gcc/g++, so only modules without register access can be tested this way: keep
+# logic in its own module (blink.c) and hardware access in thin drivers (led.c).
+# AddressSanitizer and UBSan catch out-of-bounds access and undefined behaviour.
+HOST_CC    ?= gcc
+HOST_CXX   ?= g++
+TEST_BUILD := $(BUILD)/test
+UNIT_TESTS := $(wildcard tests/unit/test_*.cpp)
+UNIT_SRCS  := $(patsubst tests/unit/test_%.cpp,src/%.c,$(UNIT_TESTS))
+SANITIZE   ?= -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer
+HOST_FLAGS := -g -O1 -Wall -Wextra -Werror -Isrc -Iinclude -DUNIT_TEST $(SANITIZE)
+UNIT_BIN   := $(TEST_BUILD)/unit_tests
+GTEST_ARGS ?=
+
+$(TEST_BUILD)/src/%.o: src/%.c | $(TEST_BUILD)/src
+	$(HOST_CC) -std=c99 -Wconversion -Wsign-conversion $(HOST_FLAGS) -c $< -o $@
+
+$(TEST_BUILD)/%.o: tests/unit/%.cpp $(wildcard src/*.h) | $(TEST_BUILD)/src
+	$(HOST_CXX) -std=c++17 $(HOST_FLAGS) -c $< -o $@
+
+$(UNIT_BIN): $(UNIT_TESTS:tests/unit/%.cpp=$(TEST_BUILD)/%.o) $(UNIT_SRCS:src/%.c=$(TEST_BUILD)/src/%.o)
+	$(HOST_CXX) $(SANITIZE) $^ -lgtest -lgtest_main -pthread -o $@
+
+$(TEST_BUILD)/src:
+	mkdir -p $@
+
+test: $(UNIT_BIN)
+	$(UNIT_BIN) --gtest_output=xml:$(TEST_BUILD)/unit-tests.xml $(GTEST_ARGS)
 
 clean:
 	rm -rf $(BUILD) compile_commands.json

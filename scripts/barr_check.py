@@ -319,8 +319,8 @@ def check_file(f, all_files):
         check_name(f, m.start(1), name, "macro")
         if re.search(r"[a-z]", name):
             f.add(m.start(1), "6.1.f", f"macro name '{name}' shall not contain lowercase letters")
-    for m in re.finditer(r"\btypedef\b[^;]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*;", code):
-        check_name(f, m.start(1), m.group(1), "type")
+    for pos, name in typedef_names(f):
+        check_name(f, pos, name, "type")
 
     # 8.4.c infinite loops via for (;;)
     for m in re.finditer(r"\bwhile\s*\(\s*(1|true|TRUE|1U|1u)\s*\)", code):
@@ -336,6 +336,38 @@ def check_file(f, all_files):
             r"(NULL|true|false|[A-Z][A-Z0-9_]*|\d[\w.]*)\b", code):
         f.add(m.start(), "8.6.a",
               f"put the constant on the left: '{m.group(2)} == {m.group(1).strip()}'")
+
+
+
+def typedef_names(f):
+    """Yield (offset, name) of each file-scope typedef'd name.
+
+    Skips over a struct/union/enum body, so member declarations are not mistaken
+    for the type name, and handles function-pointer typedefs '(*name)(...)'.
+    """
+    code = f.code
+    for m in re.finditer(r"\btypedef\b", code):
+        if f.depths[m.start()] != 0:
+            continue
+        depth, pos = 0, m.end()
+        while pos < len(code):
+            ch = code[pos]
+            if ch == "{":
+                depth += 1
+            elif ch == "}":
+                depth -= 1
+            elif ch == ";" and depth == 0:
+                break
+            pos += 1
+        decl = code[m.end():pos]
+        tail = decl[decl.rfind("}") + 1:] if "}" in decl else decl
+        fp = re.search(r"\(\s*\*\s*([A-Za-z_]\w*)\s*\)\s*\(", tail)
+        if fp:
+            yield m.end() + (len(decl) - len(tail)) + fp.start(1), fp.group(1)
+            continue
+        nm = re.search(r"\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\]\s*)*$", tail)
+        if nm:
+            yield m.end() + (len(decl) - len(tail)) + nm.start(1), nm.group(1)
 
 
 def check_header(f):
@@ -357,10 +389,10 @@ def check_header(f):
             continue
         f.add(m.start(2), "4.2.c.ii", f"variable '{m.group(2)}' allocates storage in a header")
     # 5.1.c public types prefixed with the module name
-    for m in re.finditer(r"\btypedef\b[^;]*?\b([A-Za-z_]\w*)\s*;", code):
-        if f.depths[m.start()] == 0 and not m.group(1).startswith(f.module + "_"):
-            f.add(m.start(1), "5.1.c",
-                  f"public type '{m.group(1)}' shall start with the module name '{f.module}_'")
+    for pos, name in typedef_names(f):
+        if not name.startswith(f.module + "_"):
+            f.add(pos, "5.1.c",
+                  f"public type '{name}' shall start with the module name '{f.module}_'")
     # 6.1.i public function prototypes
     for m in re.finditer(r"^[A-Za-z_][\w \t\*]*?\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*;", code, re.M):
         name = m.group(1)
