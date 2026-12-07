@@ -25,7 +25,7 @@ tools, not the firmware they produce.
 | AVaRICE | GPL-2.0 | GDB server only. |
 | avr-gdb | GPL-3.0 | Debugger only. |
 | Ubuntu 26.04 base image | Mixed free licenses | Fine for internal use and for sharing the image. |
-| MPLAB XC8 (optional) | **Proprietary** Microchip EULA | Free to use without a license (lower optimization). **Do not redistribute** it: never push an image built with `INSTALL_XC8=true` to a public registry. Keep that build local or in a private registry. |
+| MPLAB XC8 (optional) | **Proprietary** Microchip EULA | Free to use without a license (lower optimization). **Do not redistribute** it. It is installed on demand by `scripts/install-xc8.sh` into the local Docker volume `microchip-xc8`, never into the image, so the image stays shareable. Don't copy that volume to other people. |
 | clang-format, clang-tidy | Apache-2.0 with LLVM exception | Formatting and checking tools only. |
 | Doxygen | GPL-2.0 | The generated documentation is yours; Doxygen's GPL does not apply to it. |
 | Graphviz | EPL-1.0 | Graph drawing tool only. |
@@ -41,7 +41,7 @@ tools, not the firmware they produce.
   are distributed unchanged from Ubuntu, whose source packages satisfy the
   "source available" requirement; pointing to the Ubuntu sources is enough for most
   cases. Sharing just the Dockerfile avoids the question entirely.
-- **Image with XC8:** private use only.
+- **XC8:** lives only in your local `microchip-xc8` volume; each user installs it and accepts Microchip's license themselves.
 
 ## Recommendation
 

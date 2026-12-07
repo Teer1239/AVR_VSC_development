@@ -24,11 +24,24 @@ die() { echo "ERROR: $*" >&2; exit 1; }
 echo '#include <avr/io.h>' | avr-gcc -mmcu="$MCU" -E -x c - >/dev/null 2>&1 \
   || die "'$MCU' is not supported by avr-gcc/avr-libc in this container. Check the spelling (e.g. atmega640, attiny85, avr128da48)."
 
-# 2. Compiler
+# 2. Compiler (XC8 lives in the /opt/microchip volume; offer to install it if missing)
+export PATH="$PATH:/opt/microchip/xc8/current/bin"
 case "$COMPILER" in
   gcc) ;;
-  xc8) command -v xc8-cc >/dev/null \
-         || die "XC8 is not installed. Install xc8-cc in the container before selecting this compiler." ;;
+  xc8)
+    if ! command -v xc8-cc >/dev/null; then
+      echo "MPLAB XC8 is selected but not installed in this container."
+      if [ -t 0 ]; then
+        read -r -p "Download and install XC8 now? [y/N] " answer
+        case "$answer" in
+          y|Y|yes|YES) bash "$ROOT/scripts/install-xc8.sh" || die "XC8 installation failed." ;;
+          *) die "XC8 not installed. Run the task 'Install MPLAB XC8' or pick gcc." ;;
+        esac
+      else
+        die "XC8 not installed. Run the task 'Install MPLAB XC8' or: bash scripts/install-xc8.sh"
+      fi
+      command -v xc8-cc >/dev/null || die "xc8-cc still not found after installation."
+    fi ;;
   *)   die "compiler must be gcc or xc8" ;;
 esac
 

@@ -29,7 +29,9 @@
       "Bash(bash scripts/configure.sh *)",
       "Bash(scripts/configure.sh *)",
       "Edit(project.mk)",
-      "Edit(.devcontainer/**)"
+      "Edit(.devcontainer/**)",
+      "Bash(bash scripts/install-xc8.sh *)",
+      "Bash(scripts/install-xc8.sh *)"
     ],
     "deny": [
       "Bash(make ocd-enable *)",
@@ -42,7 +44,10 @@
       {
         "matcher": "Bash",
         "hooks": [
-          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-hardware.sh\"" }
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-hardware.sh\""
+          }
         ]
       }
     ],
@@ -50,7 +55,10 @@
       {
         "matcher": "Edit|Write",
         "hooks": [
-          { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.sh\"" }
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/format.sh\""
+          }
         ]
       }
     ]

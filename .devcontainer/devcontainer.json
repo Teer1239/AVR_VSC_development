@@ -10,8 +10,12 @@
     "--device-cgroup-rule=c 189:* rwm"
   ],
   "mounts": [
-    "source=/dev/bus/usb,target=/dev/bus/usb,type=bind"
+    "source=/dev/bus/usb,target=/dev/bus/usb,type=bind",
+    "source=microchip-xc8,target=/opt/microchip,type=volume"
   ],
+  "remoteEnv": {
+    "PATH": "${containerEnv:PATH}:/opt/microchip/xc8/current/bin"
+  },
   "features": {
     "ghcr.io/anthropics/devcontainer-features/claude-code:1": {}
   },
