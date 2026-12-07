@@ -36,8 +36,11 @@ BUILD    := build
 SRCS     := $(wildcard src/*.c)
 OBJS     := $(SRCS:src/%.c=$(BUILD)/%.o)
 
+# XC8 is installed on demand into the /opt/microchip volume (scripts/install-xc8.sh)
+XC8_CC ?= $(firstword $(shell command -v xc8-cc 2>/dev/null) /opt/microchip/xc8/current/bin/xc8-cc)
+
 ifeq ($(COMPILER),xc8)
-  CC      := xc8-cc
+  CC      := $(XC8_CC)
   CFLAGS  := -mcpu=$(MCU) -DF_CPU=$(F_CPU) -O1 -g -Wall -std=c99
   LDFLAGS := -mcpu=$(MCU)
 else
@@ -55,7 +58,14 @@ AVRDUDE := avrdude -c $(PROGRAMMER) -p $(MCU) $(AVRDUDE_FLAGS)
 
 all: compile_commands.json $(BUILD)/$(TARGET).hex size
 
-$(BUILD)/%.o: src/%.c $(wildcard project.mk) | $(BUILD)
+.PHONY: compiler-check
+compiler-check:
+ifeq ($(COMPILER),xc8)
+	@[ -x "$(XC8_CC)" ] || { echo "XC8 is selected in project.mk but not installed."; \
+	  echo "Run the task 'Install MPLAB XC8' (bash scripts/install-xc8.sh) or pick gcc in 'Configure project'."; exit 1; }
+endif
+
+$(BUILD)/%.o: src/%.c $(wildcard project.mk) | $(BUILD) compiler-check
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/$(TARGET).elf: $(OBJS)
