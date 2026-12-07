@@ -1,0 +1,66 @@
+# Continuous integration: build, lint, unit tests and simulator tests in the same
+# image as the VS Code dev container (.devcontainer/Dockerfile), so CI and your
+# editor use identical tool versions.
+#
+# The image is built from the Dockerfile directly, not through devcontainer.json:
+# the USB bind mount, the XC8 volume and the Claude Code feature only make sense
+# on a developer machine.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build and check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Run every make target inside the dev container image. safe.directory lets
+      # git (used by Doxygen for the version string) read the mounted checkout.
+      IN_CONTAINER: >-
+        docker run --rm
+        -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=*
+        -v ${{ github.workspace }}:/work -w /work avr-dev:ci
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build dev container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: .devcontainer/Dockerfile
+          tags: avr-dev:ci
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build firmware (warnings are errors)
+        run: $IN_CONTAINER make EXTRA_CFLAGS=-Werror
+
+      - name: Lint (clang-format, clang-tidy, BARR-C, cppcheck, Doxygen)
+        if: success() || failure()
+        run: $IN_CONTAINER make -k lint
+
+      - name: Upload firmware
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            build/firmware.elf
+            build/firmware.hex
+            build/firmware.map
+          if-no-files-found: ignore

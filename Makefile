@@ -15,6 +15,7 @@
 #   make docs-check      Doxygen, failing on any warning (e.g. undocumented function)
 #   make lint            format-check + tidy + barr + cppcheck + docs-check
 #   make size / clean
+#   make EXTRA_CFLAGS=-Werror   build with extra compiler flags (CI uses -Werror)
 #
 # MCU, clock, compiler and interface live in project.mk. Change them with the VS Code
 # task "Configure project" (or scripts/configure.sh). Defaults below apply if it is missing.
@@ -30,6 +31,7 @@ AVRDUDE_FLAGS ?=
 GDB_PORT   ?= 4242
 JTAG_CLOCK ?= 200khz
 COMPILER   ?= gcc
+EXTRA_CFLAGS ?=
 
 TARGET   := firmware
 BUILD    := build
@@ -41,12 +43,12 @@ XC8_CC ?= $(firstword $(shell command -v xc8-cc 2>/dev/null) /opt/microchip/xc8/
 
 ifeq ($(COMPILER),xc8)
   CC      := $(XC8_CC)
-  CFLAGS  := -mcpu=$(MCU) -DF_CPU=$(F_CPU) -O1 -g -Wall -std=c99
+  CFLAGS  := -mcpu=$(MCU) -DF_CPU=$(F_CPU) -O1 -g -Wall -std=c99 $(EXTRA_CFLAGS)
   LDFLAGS := -mcpu=$(MCU)
 else
   CC      := avr-gcc
   CFLAGS  := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Og -g3 -Wall -Wextra -std=gnu99 \
-             -ffunction-sections -fdata-sections
+             -ffunction-sections -fdata-sections $(EXTRA_CFLAGS)
   LDFLAGS := -mmcu=$(MCU) -Wl,--gc-sections -Wl,-Map=$(BUILD)/$(TARGET).map
 endif
 
