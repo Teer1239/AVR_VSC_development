@@ -64,7 +64,8 @@ MSG
     fi
     $SUDO chmod +x "$run"
 
-    # Options differ between installer versions (XC32 v6 dropped --netservername),
+    # Options differ between installer versions (XC32 v6 dropped --netservername;
+    # --ModifyAll 0 keeps it from changing the system PATH, the Makefile finds it),
     # so pass only the ones this installer lists in --help.
     if [ -n "${XC_INSTALLER_ARGS:-}" ]; then
         read -r -a args <<<"$XC_INSTALLER_ARGS"
@@ -75,6 +76,7 @@ MSG
         offers --unattendedmodeui && args+=(--unattendedmodeui none)
         offers --netservername    && args+=(--netservername localhost)
         offers --LicenseType      && args+=(--LicenseType FreeMode)
+        offers --ModifyAll        && args+=(--ModifyAll 0)
     fi
 
     echo "Installing into $PREFIX (this takes a few minutes)..."
