@@ -49,20 +49,43 @@ MSG
         [ "$answer" = "yes" ] || die "license not accepted; nothing installed."
     fi
 
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    echo "Downloading $URL"
-    curl -fL --retry 3 -o "$tmp/$XC.run" "$URL" \
-        || die "download failed. Get the Linux installer for $UPPER v$VERSION from https://www.microchip.com/$XC and run: $URL_VAR=file:///path/to/installer.run bash scripts/install-xc.sh $XC $VERSION"
-    chmod +x "$tmp/$XC.run"
+    # The installer is kept in the volume until the install succeeds, so a retry
+    # does not download it again.
+    CACHE="/opt/microchip/downloads"
+    run="$CACHE/${XC}-v${VERSION}-installer.run"
+    $SUDO mkdir -p "$CACHE"
+    if [ -s "$run" ] && [ -z "${!URL_VAR:-}" ]; then
+        echo "Using the installer downloaded earlier: $run"
+    else
+        echo "Downloading $URL"
+        $SUDO curl -fL --retry 3 -o "$run.part" "$URL" \
+            || die "download failed. Get the Linux installer for $UPPER v$VERSION from https://www.microchip.com/$XC and run: $URL_VAR=file:///path/to/installer.run bash scripts/install-xc.sh $XC $VERSION"
+        $SUDO mv "$run.part" "$run"
+    fi
+    $SUDO chmod +x "$run"
+
+    # Options differ between installer versions (XC32 v6 dropped --netservername;
+    # XC32 v6 also offers --ModifyAll, which we set to 0 as tested by hand),
+    # so pass only the ones this installer lists in --help.
+    if [ -n "${XC_INSTALLER_ARGS:-}" ]; then
+        read -r -a args <<<"$XC_INSTALLER_ARGS"
+    else
+        help="$($SUDO "$run" --help 2>&1 || true)"
+        offers() { printf '%s\n' "$help" | grep -q -- "$1"; }
+        args=(--mode unattended)
+        offers --unattendedmodeui && args+=(--unattendedmodeui none)
+        offers --netservername    && args+=(--netservername localhost)
+        offers --LicenseType      && args+=(--LicenseType FreeMode)
+        offers --ModifyAll        && args+=(--ModifyAll 0)
+    fi
 
     echo "Installing into $PREFIX (this takes a few minutes)..."
+    echo "Installer options: ${args[*]} --prefix $PREFIX"
     $SUDO mkdir -p "$BASE"
-    # shellcheck disable=SC2086 # XC_INSTALLER_ARGS is a list of options
-    $SUDO "$tmp/$XC.run" ${XC_INSTALLER_ARGS:---mode unattended --unattendedmodeui none --netservername localhost --LicenseType FreeMode} \
-        --prefix "$PREFIX" \
-        || die "the $UPPER installer failed (see output above). Run it by hand with --help to see its options, then set XC_INSTALLER_ARGS."
+    $SUDO "$run" "${args[@]}" --prefix "$PREFIX" \
+        || die "the $UPPER installer failed (see output above). Its options: $run --help. Set XC_INSTALLER_ARGS to override them; the download is kept in $CACHE."
     [ -x "$PREFIX/bin/$BIN" ] || die "installer finished, but $PREFIX/bin/$BIN is missing."
+    $SUDO rm -f "$run"
 fi
 
 # Stable path used by the Makefile and configure.sh, whatever the version.
