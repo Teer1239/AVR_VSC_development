@@ -26,7 +26,7 @@ IFACE="${4:-auto}"
 PROBE="${5:-atmelice}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-die() { echo "ERROR: $*" >&2; exit 1; }
+die() { echo "ERROR: $*" >&2; echo "project.mk was not changed." >&2; exit 1; }
 
 case "$MCU" in
   atsam*|sam*) exec bash "$ROOT/scripts/configure-sam.sh" "${MCU#at}" "$COMPILER" "$F_CPU" "$IFACE" "$PROBE" ;;

@@ -15,6 +15,7 @@
 #   make docs            Doxygen HTML in build/docs/html (warnings shown, not fatal)
 #   make docs-check      Doxygen, failing on any warning (e.g. undocumented function)
 #   make lint            format-check + tidy + barr + cppcheck + docs-check
+#   make info            show target, compiler in use and its version
 #   make size / clean
 #
 # The target lives in project.mk: ARCH (avr or sam), MCU, clock, compiler and probe.
@@ -40,10 +41,17 @@ endif
 .DEFAULT_GOAL := all
 include mk/$(ARCH).mk
 
-.PHONY: all flash gdbserver size clean compiler-check \
+.PHONY: all info flash gdbserver size clean compiler-check \
         format format-check tidy barr cppcheck lint docs docs-check docs-serve
 
-all: compile_commands.json $(BUILD)/$(TARGET).hex size
+all: info compile_commands.json $(BUILD)/$(TARGET).hex size
+
+# Printed at the start of every build, so the log shows which compiler was used.
+info:
+	@echo "Target:   $(ARCH) $(MCU), F_CPU=$(F_CPU)  (project.mk)"
+	@echo "Compiler: $(COMPILER) -> $(CC)"
+	@if command -v "$(CC)" >/dev/null 2>&1; then "$(CC)" --version 2>&1 | head -n 1 | sed 's/^/          /'; \
+	 else echo "          not installed (run 'Configure project' or the task 'Install MPLAB XC32/XC8')"; fi
 
 $(BUILD)/%.o: %.c $(wildcard project.mk) | compiler-check
 	@mkdir -p $(@D)
