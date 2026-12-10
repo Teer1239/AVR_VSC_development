@@ -2,6 +2,8 @@
 # 8-bit AVR: avr-gcc, avrdude, AVaRICE. 32-bit SAM (Arm Cortex-M): arm-none-eabi-gcc,
 # OpenOCD, gdb-multiarch. MPLAB XC8/XC32 and device packs are installed on demand
 # into the /opt/microchip volume, never into the image.
+# Node.js + npm: needed by the Claude Code dev container feature (it fails on Ubuntu
+# 26.04 when only node is present) and by scripts/install-debug-statusbar.sh.
 FROM mcr.microsoft.com/devcontainers/base:resolute
 
 RUN apt-get update \
@@ -28,6 +30,8 @@ RUN apt-get update \
         libhidapi-libusb0 \
         libnewlib-arm-none-eabi \
         make \
+        nodejs \
+        npm \
         openocd \
         python3 \
         usbutils \
