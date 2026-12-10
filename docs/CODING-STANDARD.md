@@ -101,14 +101,17 @@ These adaptations are deliberate and apply to all code in this repository:
 | # | Rule | Project rule instead |
 |---|---|---|
 | A1 | 8.3.a `break` aligned with `case` | `break` is indented with the statements of its case, as clang-format writes it. |
-| A2 | 6.5.b/c ISR names end in `_isr`, ISRs `static` | Interrupt handlers use avr-libc's `ISR(<vector>_vect)` macro, which fixes the name. Keep the body short; move longer work into a `static` function named `<module>_..._isr()`. |
+| A2 | 6.5.b/c ISR names end in `_isr`, ISRs `static` | AVR interrupt handlers use avr-libc's `ISR(<vector>_vect)` macro, which fixes the name. SAM interrupt handlers must use the name from the Device Family Pack's vector table (`TC0_Handler`, `SysTick_Handler`) and cannot be `static`, because they replace a weak default. Keep the body short; move longer work into a `static` function named `<module>_..._isr()`. (clang-tidy's naming check does not know the SAM names yet: add `_Handler` to `FunctionIgnoredRegexp` in `.clang-tidy` with the first SAM handler.) |
 | A3 | 5.2.a fixed-width types | `int main(void)` keeps `int`, as the C standard requires. |
-| A4 | 1.1.a C99 | Compiled as `gnu99` (C99 plus the GNU extensions avr-libc's headers need, 1.1.c). |
-| A5 | 1.6.a comment on every cast | Casts inside macros (including avr-libc's register macros such as `PORTB`) are not checked; document the cast once on the macro. |
+| A4 | 1.1.a C99 | Compiled as `gnu99` (C99 plus the GNU extensions avr-libc's and CMSIS's headers need, 1.1.c). |
+| A5 | 1.6.a comment on every cast | Casts inside macros (including avr-libc's register macros such as `PORTB`, and the Device Family Pack's `PORT_REGS` or CMSIS's `SysTick`) are not checked; document the cast once on the macro. |
 | A6 | Layout details (3.1, 3.2, 3.4) | Whatever `.clang-format` produces is correct; never hand-format against it. |
 
 If a future tool update changes its output, the new output becomes the rule after a
 review, and this table is updated.
 
-Two clang-tidy checks are off because every avr-libc register access is a cast of a
-fixed address to a pointer (see `.clang-tidy`).
+Two clang-tidy checks are off because every avr-libc, Device Family Pack and CMSIS
+register access is a cast of a fixed address to a pointer (see `.clang-tidy`).
+
+Vendor code from the packs (SAM startup and system files) is compiled as it is and
+is not checked: it is not part of this repository.

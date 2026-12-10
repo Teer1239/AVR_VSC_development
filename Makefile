@@ -1,11 +1,12 @@
-# AVR project: build with avr-gcc (default) or XC8, flash and debug via Atmel-ICE.
+# Firmware for Microchip MCUs: 8-bit AVR (avr-gcc or MPLAB XC8) and 32-bit SAM / PIC32C
+# Arm Cortex-M (arm-none-eabi-gcc or MPLAB XC32). Flash and debug via Atmel-ICE.
 #
 #   make                 build build/firmware.elf / .hex
 #   (rebuilds automatically when project.mk changes)
 #   make flash           program flash with the Atmel-ICE (interface from project.mk)
-#   make fuses-read      show the current fuses
-#   make ocd-enable      program OCDEN so on-chip debugging works (keeps other fuse bits)
-#   make gdbserver       start AVaRICE on :4242 (VS Code "Debug" does this for you)
+#   make gdbserver       start the GDB server on :4242 (VS Code "Debug" does this for you)
+#   make fuses-read      AVR only: show the current fuses
+#   make ocd-enable      AVR only: program OCDEN so on-chip debugging works
 #   make format          reformat sources with clang-format (BARR-C layout)
 #   make format-check    fail if anything is not formatted
 #   make tidy            clang-tidy (BARR-C naming and safety checks)
@@ -16,110 +17,52 @@
 #   make lint            format-check + tidy + barr + cppcheck + docs-check
 #   make size / clean
 #
-# MCU, clock, compiler and interface live in project.mk. Change them with the VS Code
-# task "Configure project" (or scripts/configure.sh). Defaults below apply if it is missing.
+# The target lives in project.mk: ARCH (avr or sam), MCU, clock, compiler and probe.
+# Change it with the VS Code task "Configure project" (or scripts/configure.sh).
+# Architecture-specific rules are in mk/avr.mk and mk/sam.mk.
+#
+# Sources: src/*.c is shared, src/<ARCH>/*.c is built only for that architecture.
 
 -include project.mk
 
-MCU        ?= atmega640
-F_CPU      ?= 16000000UL
-INTERFACE  ?= jtag
-PROBE      ?= atmelice
-PROGRAMMER ?= atmelice
-AVRDUDE_FLAGS ?=
+ARCH       ?= avr
 GDB_PORT   ?= 4242
-JTAG_CLOCK ?= 200khz
-COMPILER   ?= gcc
 
 TARGET   := firmware
 BUILD    := build
-SRCS     := $(wildcard src/*.c)
-OBJS     := $(SRCS:src/%.c=$(BUILD)/%.o)
+SRCS     := $(wildcard src/*.c src/$(ARCH)/*.c)
+OBJS     := $(SRCS:%.c=$(BUILD)/%.o)
+HDRS     := $(wildcard src/*.h src/$(ARCH)/*.h include/*.h)
 
-# XC8 is installed on demand into the /opt/microchip volume (scripts/install-xc8.sh)
-XC8_CC ?= $(firstword $(shell command -v xc8-cc 2>/dev/null) /opt/microchip/xc8/current/bin/xc8-cc)
-
-ifeq ($(COMPILER),xc8)
-  CC      := $(XC8_CC)
-  CFLAGS  := -mcpu=$(MCU) -DF_CPU=$(F_CPU) -O1 -g -Wall -std=c99
-  LDFLAGS := -mcpu=$(MCU)
-else
-  CC      := avr-gcc
-  CFLAGS  := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Og -g3 -Wall -Wextra -std=gnu99 \
-             -ffunction-sections -fdata-sections
-  LDFLAGS := -mmcu=$(MCU) -Wl,--gc-sections -Wl,-Map=$(BUILD)/$(TARGET).map
+ifeq ($(filter $(ARCH),avr sam),)
+  $(error ARCH in project.mk must be avr or sam, not '$(ARCH)')
 endif
+.DEFAULT_GOAL := all
+include mk/$(ARCH).mk
 
-OBJCOPY := avr-objcopy
-SIZE    := avr-size
-AVRDUDE := avrdude -c $(PROGRAMMER) -p $(MCU) $(AVRDUDE_FLAGS)
-
-.PHONY: all flash fuses-read ocd-enable gdbserver size clean format format-check tidy barr cppcheck lint docs docs-check docs-serve
+.PHONY: all flash gdbserver size clean compiler-check \
+        format format-check tidy barr cppcheck lint docs docs-check docs-serve
 
 all: compile_commands.json $(BUILD)/$(TARGET).hex size
 
-.PHONY: compiler-check
-compiler-check:
-ifeq ($(COMPILER),xc8)
-	@[ -x "$(XC8_CC)" ] || { echo "XC8 is selected in project.mk but not installed."; \
-	  echo "Run the task 'Install MPLAB XC8' (bash scripts/install-xc8.sh) or pick gcc in 'Configure project'."; exit 1; }
-endif
+$(BUILD)/%.o: %.c $(wildcard project.mk) | compiler-check
+	@mkdir -p $(@D)
+	$(CC) $(CFLAGS) -Isrc -Isrc/$(ARCH) -Iinclude -c $< -o $@
 
-$(BUILD)/%.o: src/%.c $(wildcard project.mk) | $(BUILD) compiler-check
-	$(CC) $(CFLAGS) -c $< -o $@
-
-$(BUILD)/$(TARGET).elf: $(OBJS)
+$(BUILD)/$(TARGET).elf: $(OBJS) $(VENDOR_OBJS)
 	$(CC) $(LDFLAGS) $^ -o $@
 
 $(BUILD)/$(TARGET).hex: $(BUILD)/$(TARGET).elf
-	$(OBJCOPY) -O ihex -R .eeprom -R .fuse -R .lock -R .signature $< $@
-
-$(BUILD):
-	mkdir -p $@
-
-size: $(BUILD)/$(TARGET).elf
-	$(SIZE) --format=avr --mcu=$(MCU) $< 2>/dev/null || $(SIZE) $<
-
-flash: $(BUILD)/$(TARGET).hex
-	$(AVRDUDE) -U flash:w:$<:i
-
-fuses-read:
-	$(AVRDUDE) -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h
-
-# OCDEN is bit 7 of the high fuse (0 = programmed). Reads hfuse, clears only that bit.
-# Leaves JTAGEN as is (it must already be programmed for JTAG to work at all).
-# Note: OCDEN raises power use; clear it again before shipping a product.
-ocd-enable:
-	@[ "$(INTERFACE)" = jtag ] || { echo "OCDEN only applies to JTAG parts"; exit 1; }
-	@h=$$($(AVRDUDE) -q -q -U hfuse:r:-:h 2>/dev/null | tail -1); \
-	 [ -n "$$h" ] || { echo "Could not read hfuse"; exit 1; }; \
-	 n=$$(printf '0x%02x' $$(( h & 0x7f ))); \
-	 echo "hfuse $$h -> $$n"; \
-	 $(AVRDUDE) -U hfuse:w:$$n:m
-
-AVARICE_jtag      := --jtag-bitrate $(JTAG_CLOCK)
-AVARICE_pdi       := --pdi
-AVARICE_debugwire := --debugwire
-
-gdbserver: $(BUILD)/$(TARGET).elf
-ifneq ($(PROBE),atmelice)
-	@echo "Debugging needs the Atmel-ICE; $(PROBE) can only flash."; exit 1
-else ifeq ($(filter $(INTERFACE),jtag pdi debugwire),)
-	@echo "Debugging over $(INTERFACE) is not supported by AVaRICE; build and flash still work."; exit 1
-else
-	avarice --edbg $(AVARICE_$(INTERFACE)) --part $(MCU) :$(GDB_PORT)
-endif
+	$(OBJCOPY) -O ihex $(HEX_FLAGS) $< $@
 
 # ---- Code quality ----------------------------------------------------------
-HDRS     := $(wildcard src/*.h include/*.h)
-GCC_ARGS := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Og -std=gnu99 -Isrc
-
 # compile_commands.json tells clang-tidy and VS Code IntelliSense the exact flags.
-# Always uses avr-gcc flags (clang understands them), also when building with XC8.
-compile_commands.json: $(SRCS) $(wildcard project.mk) Makefile
+# Always uses the GCC flags from mk/<ARCH>.mk (clang understands them), also when
+# building with XC8 or XC32.
+compile_commands.json: $(SRCS) $(wildcard project.mk) Makefile mk/$(ARCH).mk
 	@{ echo '['; sep=''; for f in $(SRCS); do \
-	   printf '%s  {"directory": "%s", "file": "%s/%s", "command": "/usr/bin/avr-gcc $(GCC_ARGS) -c %s"}' \
-	     "$$sep" "$(CURDIR)" "$(CURDIR)" "$$f" "$$f"; sep=$$(printf ',\n'); done; \
+	   printf '%s  {"directory": "%s", "file": "%s/%s", "command": "%s %s -Isrc -Isrc/$(ARCH) -Iinclude -c %s"}' \
+	     "$$sep" "$(CURDIR)" "$(CURDIR)" "$$f" "$(LINT_CC)" "$(GCC_ARGS)" "$$f"; sep=$$(printf ',\n'); done; \
 	   echo; echo ']'; } > $@
 
 format:
@@ -131,25 +74,23 @@ format-check:
 tidy: compile_commands.json
 	clang-tidy -p . --quiet $(SRCS)
 
-CPPCHECK_MCU_DEF := $(shell echo '' | avr-gcc -mmcu=$(MCU) -dM -E - 2>/dev/null | sed -n 's/^\#define \(__AVR_[A-Za-z0-9]*__\) 1$$/\1/p' | grep -v -E '__AVR_(ARCH|HAVE|ERRATA|DEVICE|SFR|ISA|MEGA|TINY|XMEGA|ENHANCED|MUL|2_BYTE|3_BYTE|ASM|LIBC)' | head -1)
-
 barr:
 	python3 -I scripts/barr_check.py $(SRCS) $(HDRS)
 
 cppcheck:
-	cppcheck --platform=avr8 --std=c99 --enable=warning,style,portability,performance \
-	  -D$(CPPCHECK_MCU_DEF) -DF_CPU=$(F_CPU) -I/usr/lib/avr/include -Isrc -Iinclude \
-	  --suppress='*:/usr/lib/avr/*' --suppress=missingIncludeSystem \
+	cppcheck $(CPPCHECK_ARGS) --std=c99 --enable=warning,style,portability,performance \
+	  -DF_CPU=$(F_CPU) -Isrc -Isrc/$(ARCH) -Iinclude \
+	  --suppress=missingIncludeSystem \
 	  --suppressions-list=cppcheck-suppressions.txt --inline-suppr \
 	  --template='{file}:{line}:{column}: {severity}: {message} [{id}]' \
-	  --error-exitcode=1 --quiet src
+	  --error-exitcode=1 --quiet $(SRCS)
 
 # ---- Documentation ---------------------------------------------------------
 DOCS_PORT ?= 8000
 export DOXY_PROJECT_NAME   ?= $(notdir $(CURDIR))
 export DOXY_PROJECT_NUMBER ?= $(shell git describe --tags --always --dirty 2>/dev/null)
 export DOXY_MCU            := $(MCU)
-export DOXY_MCU_DEFINE     := $(CPPCHECK_MCU_DEF)
+export DOXY_MCU_DEFINE     := $(MCU_DEFINE)
 export DOXY_F_CPU          := $(F_CPU)
 
 docs:

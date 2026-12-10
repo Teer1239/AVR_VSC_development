@@ -18,7 +18,10 @@
       "Bash(make compile_commands.json)",
       "Bash(avr-size *)",
       "Bash(avr-objdump *)",
-      "Bash(avr-nm *)"
+      "Bash(avr-nm *)",
+      "Bash(arm-none-eabi-size *)",
+      "Bash(arm-none-eabi-objdump *)",
+      "Bash(arm-none-eabi-nm *)"
     ],
     "ask": [
       "Bash(make flash *)",
@@ -31,12 +34,25 @@
       "Edit(project.mk)",
       "Edit(.devcontainer/**)",
       "Bash(bash scripts/install-xc8.sh *)",
-      "Bash(scripts/install-xc8.sh *)"
+      "Bash(scripts/install-xc8.sh *)",
+      "Bash(openocd *)",
+      "Bash(bash scripts/configure-sam.sh *)",
+      "Bash(scripts/configure-sam.sh *)",
+      "Bash(bash scripts/install-xc.sh *)",
+      "Bash(scripts/install-xc.sh *)",
+      "Bash(bash scripts/install-xc32.sh *)",
+      "Bash(scripts/install-xc32.sh *)",
+      "Bash(bash scripts/install-pack.sh *)",
+      "Bash(scripts/install-pack.sh *)"
     ],
     "deny": [
       "Bash(make ocd-enable *)",
       "Bash(avrdude * -U *fuse*:w*)",
-      "Bash(avrdude * -U lock:w*)"
+      "Bash(avrdude * -U lock:w*)",
+      "Bash(openocd *set-security*)",
+      "Bash(openocd *nvmuserrow*)",
+      "Bash(openocd *userpage*)",
+      "Bash(openocd *gpnvm*)"
     ]
   },
   "hooks": {
