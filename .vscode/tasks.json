@@ -76,6 +76,21 @@
       }
     },
     {
+      "label": "Install MPLAB XC32",
+      "type": "process",
+      "command": "bash",
+      "args": [
+        "scripts/install-xc32.sh",
+        "${input:xc32Version}"
+      ],
+      "problemMatcher": [],
+      "presentation": {
+        "panel": "dedicated",
+        "reveal": "always",
+        "focus": true
+      }
+    },
+    {
       "label": "Flash (configured probe)",
       "type": "process",
       "command": "make",
@@ -85,7 +100,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Read fuses",
+      "label": "Read fuses (AVR)",
       "type": "process",
       "command": "make",
       "args": [
@@ -94,7 +109,7 @@
       "problemMatcher": []
     },
     {
-      "label": "Enable on-chip debug (OCDEN fuse)",
+      "label": "Enable on-chip debug (AVR OCDEN fuse)",
       "type": "process",
       "command": "make",
       "args": [
@@ -172,42 +187,48 @@
     {
       "id": "mcu",
       "type": "pickString",
-      "description": "Select the target MCU",
+      "description": "Select the target MCU (atmega/attiny/avr = 8-bit AVR, atsam = 32-bit SAM)",
       "options": [
         "atmega640",
         "atmega328p",
         "atmega4809",
         "avr128da48",
-        "attiny85"
+        "attiny85",
+        "atsame54p20a",
+        "atsame54n20a",
+        "atsame51j20a",
+        "atsamd51j20a",
+        "atsamd21g18a"
       ],
       "default": "atmega640"
     },
     {
       "id": "customMcu",
       "type": "promptString",
-      "description": "Enter the MCU name supported by avr-gcc and avrdude",
+      "description": "Enter the MCU name (AVR: supported by avr-gcc and avrdude; SAM: e.g. atsame54p19a)",
       "default": "atmega640"
     },
     {
       "id": "compiler",
       "type": "pickString",
-      "description": "Select the compiler",
+      "description": "Select the compiler (gcc = avr-gcc or arm-none-eabi-gcc; xc8 for AVR; xc32 for SAM)",
       "options": [
         "gcc",
-        "xc8"
+        "xc8",
+        "xc32"
       ],
       "default": "gcc"
     },
     {
       "id": "clock",
       "type": "promptString",
-      "description": "Enter the target clock frequency in Hz",
+      "description": "Enter the core clock in Hz (SAM E54 starts at 48000000, SAM D21 at 1000000)",
       "default": "16000000"
     },
     {
       "id": "interface",
       "type": "pickString",
-      "description": "Select the programming interface",
+      "description": "Select the programming interface (auto picks one; SAM always uses swd)",
       "options": [
         "auto",
         "jtag",
@@ -215,7 +236,8 @@
         "pdi",
         "tpi",
         "debugwire",
-        "isp"
+        "isp",
+        "swd"
       ],
       "default": "auto"
     },
@@ -234,6 +256,12 @@
       "type": "promptString",
       "description": "MPLAB XC8 version to install (see microchip.com/xc8)",
       "default": "3.10"
+    },
+    {
+      "id": "xc32Version",
+      "type": "promptString",
+      "description": "MPLAB XC32 version to install (see microchip.com/xc32)",
+      "default": "6.00"
     }
   ]
 }

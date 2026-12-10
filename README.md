@@ -1,11 +1,16 @@
-# AVR firmware: dev container for VS Code
+# Microchip AVR + SAM firmware: dev container for VS Code
 
-Build, flash, debug, lint and document AVR firmware from VS Code. Every tool runs
-in a Docker dev container, so a new machine is ready after one "Reopen in Container".
+Build, flash, debug, lint and document firmware for Microchip MCUs from VS Code. Every
+tool runs in a Docker dev container, so a new machine is ready after one "Reopen in
+Container".
 
-Set up for an **ATmega640** with an **Atmel-ICE** (JTAG, flash + debug) or an
-**Olimex AVR-ISP-MK2** (ISP/PDI/TPI, flash only). Other AVR chips are one menu
-choice away. Works on **Windows (WSL2)** and **Linux**.
+- **8-bit AVR**: set up for an **ATmega640** with an **Atmel-ICE** (JTAG, flash + debug)
+  or an **Olimex AVR-ISP-MK2** (ISP/PDI/TPI, flash only). Compiler avr-gcc or MPLAB XC8.
+- **32-bit SAM (Arm Cortex-M)**: e.g. **ATSAME54P20A** with the **Atmel-ICE** over SWD
+  (flash + debug). Compiler **MPLAB XC32** or arm-none-eabi-gcc. See
+  [32-bit SAM with MPLAB XC32](#32-bit-sam-with-mplab-xc32).
+
+Other chips are one menu choice away. Works on **Windows (WSL2)** and **Linux**.
 
 ## Contents
 
@@ -13,6 +18,7 @@ choice away. Works on **Windows (WSL2)** and **Linux**.
 - [Getting started](#getting-started)
 - [Everyday use](#everyday-use)
 - [Choosing MCU, compiler and probe](#choosing-mcu-compiler-and-probe)
+- [32-bit SAM with MPLAB XC32](#32-bit-sam-with-mplab-xc32)
 - [Coding standard](#coding-standard)
 - [Documentation](#documentation)
 - [AI-assisted development (Claude Code)](#ai-assisted-development-claude-code)
@@ -53,8 +59,10 @@ macOS is not supported for flashing/debugging (Docker on macOS has no USB access
 ## Everyday use
 
 The status bar shows quick-run buttons for **Build**, **Flash (configured probe)**,
-**Lint: all**, and **Debug AVR** when the configured probe and interface support
-debugging. The Debug AVR button starts the same session as `F5`. The dev container
+**Lint: all**, and **Debug AVR** or **Debug SAM** when the configured probe and
+interface support debugging. The Debug button starts the same session as `F5` (pick
+*Debug AVR (Atmel-ICE)* or *Debug SAM (Atmel-ICE)* in **Run and Debug** to match
+`project.mk`). The dev container
 installs the workspace debug-status-bar extension during setup; if it is missing,
 run `bash scripts/install-debug-statusbar.sh` in the container and reload the
 VS Code window. The other quick-run buttons use the recommended **Tasks Statusbar**
@@ -65,15 +73,16 @@ extension; run **Dev Containers: Rebuild Container** to install it if needed.
 |---|---|---|
 | Build | `Ctrl+Shift+B` | `make` |
 | Flash | Status-bar button *Flash (configured probe)* | `make flash` |
-| Debug (flash + break at `main`) | Status-bar button *Debug AVR*, **Run and Debug**, or `F5` | `make gdbserver` + `avr-gdb` |
-| Read fuses | Task *Read fuses* | `make fuses-read` |
-| Enable on-chip debug (once per chip, JTAG) | Task *Enable on-chip debug (OCDEN fuse)* | `make ocd-enable` |
+| Debug (flash + break at `main`) | Status-bar button *Debug AVR* / *Debug SAM*, **Run and Debug**, or `F5` | `make gdbserver` + `avr-gdb` / `gdb-multiarch` |
+| Read fuses (AVR) | Task *Read fuses (AVR)* | `make fuses-read` |
+| Enable on-chip debug (AVR, once per chip, JTAG) | Task *Enable on-chip debug (AVR OCDEN fuse)* | `make ocd-enable` |
 | Format code | Automatic on save | `make format` |
 | Check everything before commit | Task *Lint: all* | `make lint` |
 | BARR-C rule check only | Task *Lint: BARR-C rules* | `make barr` |
 | Build / view docs | Tasks *Docs: build* / *Docs: serve* | `make docs` / `make docs-serve` |
 | Change MCU, clock, compiler, probe | Task *Configure project* | `scripts/configure.sh` |
 | Install MPLAB XC8 | Task *Install MPLAB XC8*, or offered by *Configure project* | `bash scripts/install-xc8.sh` |
+| Install MPLAB XC32 | Task *Install MPLAB XC32*, or offered by *Configure project* | `bash scripts/install-xc32.sh` |
 | Clean | Task *Clean* | `make clean` |
 
 Run *Docs: serve* to build the documentation and start its local server; VS Code forwards
@@ -116,11 +125,11 @@ the workspace's target configuration:
 
 | Question | Options | What happens |
 |---|---|---|
-| MCU | common parts, or any name via *Configure project (type MCU name)* | Rejected if avr-gcc/avr-libc or avrdude don't know it |
-| Compiler | `gcc` (avr-gcc, default), `xc8` | If `xc8` is picked but not installed, it offers to install it (see below) |
-| Clock | 1 to 24 MHz | Sets `F_CPU` and a safe JTAG/ISP clock |
-| Interface | `auto`, jtag, updi, pdi, tpi, debugwire, isp | `auto` picks the best interface the chip *and* probe support |
-| Probe | Atmel-ICE, Olimex AVR-ISP-MK2 | Picks the matching avrdude programmer |
+| MCU | common parts, or any name via *Configure project (type MCU name)* | Names starting with `atsam` are 32-bit SAM, the rest AVR. AVR: rejected if avr-gcc/avr-libc or avrdude don't know it. SAM: see [below](#32-bit-sam-with-mplab-xc32) |
+| Compiler | `gcc` (avr-gcc or arm-none-eabi-gcc, default), `xc8` (AVR), `xc32` (SAM) | If `xc8`/`xc32` is picked but not installed, it offers to install it (see below) |
+| Clock | AVR 1 to 24 MHz; SAM the core clock | Sets `F_CPU` (AVR: and a safe JTAG/ISP clock) |
+| Interface | `auto`, jtag, updi, pdi, tpi, debugwire, isp, swd | `auto` picks the best interface the chip *and* probe support (SAM: always SWD) |
+| Probe | Atmel-ICE, Olimex AVR-ISP-MK2 | Picks the matching avrdude programmer (SAM: Atmel-ICE only) |
 
 Debugging works with the Atmel-ICE on JTAG, PDI and debugWIRE chips. UPDI chips
 (ATmega4809, AVR-Dx, tinyAVR 0/1/2) and the AVR-ISP-MK2 can build and flash only.
@@ -134,6 +143,56 @@ projects on this machine, and is never part of the image (XC8 may not be redistr
 If the download link changes, download the Linux installer from microchip.com/xc8 and run
 `XC8_URL=file:///path/to/installer.run bash scripts/install-xc8.sh <version>`.
 To remove it: `docker volume rm microchip-xc8` on the host.
+
+## 32-bit SAM with MPLAB XC32
+
+Pick a SAM device (for example `atsame54p20a`) and `xc32` in **Configure project**.
+It then:
+
+1. Installs the device support if it is missing, into the `microchip-xc8` volume at
+   `/opt/microchip/packs` (the same packs MPLAB X uses): the **Device Family Pack**
+   (`Microchip.SAME54_DFP`: device headers, linker scripts, startup code) and
+   **ARM.CMSIS** (Cortex-M core headers). `scripts/install-pack.sh` downloads them from
+   Microchip's pack server, or from Microchip's GitHub mirror
+   ([dev_packs](https://github.com/Microchip-MPLAB-Harmony/dev_packs)) if that fails.
+2. Offers to install **MPLAB XC32** if it is missing (task **Install MPLAB XC32**, or
+   `bash scripts/install-xc32.sh 6.00`). You accept Microchip's license by typing `yes`.
+   It goes into the same volume, at `/opt/microchip/xc32`. Since July 2026 Microchip
+   gives all XC compiler optimizations for free; see [docs/LICENSES.md](docs/LICENSES.md).
+   If the download link changes, download the Linux installer from microchip.com/xc32 and
+   run `XC32_URL=file:///path/to/installer.run bash scripts/install-xc32.sh <version>`.
+3. Writes `ARCH := sam`, the core, the pack paths and the OpenOCD target to `project.mk`.
+
+Then build, flash and debug as usual: `Ctrl+Shift+B`, **Flash (configured probe)**,
+`F5` or **Debug SAM**. XC32 builds with `-mprocessor=ATSAME54P20A -mdfp=<pack>`,
+exactly like MPLAB X, so the pack's linker script and startup code are used.
+
+| | SAM |
+|---|---|
+| Families | SAM D09/D10/D11, D20/D21, DA1, R21, C20/C21, L21/L22 (Cortex-M0+), **D51/E51/E53/E54** (Cortex-M4F), E70/S70/V70/V71 (Cortex-M7) |
+| Compilers | `xc32` (MPLAB XC32, needs install) or `gcc` (arm-none-eabi-gcc + newlib-nano, in the image) |
+| Flash, debug | OpenOCD with the Atmel-ICE as CMSIS-DAP probe over **SWD**, `gdb-multiarch` in VS Code |
+| Lint, IntelliSense | clang-tidy, cppcheck and IntelliSense read the code with arm-none-eabi-gcc flags and the pack headers, also when you build with XC32 |
+| Example | `src/sam/main.c` blinks LED0 on PC18 (SAM E54 Xplained Pro) with SysTick. It uses the `PORT` peripheral of SAM D/E/C/L/R; SAM E70/S70/V7x have `PIO` instead, so adapt the two LED lines there |
+
+Notes:
+
+- **Wiring:** use the Atmel-ICE's **SAM** port (10-pin Cortex debug connector: SWDIO,
+  SWCLK, RESET, VTref, GND), not the AVR port.
+- **Sources:** shared code goes in `src/`, SAM-only code in `src/sam/`, AVR-only code in
+  `src/avr/`. Only the configured architecture is built and linted, so you can delete
+  the other folder in a product repository.
+- **Clock:** the SAM E54 starts at 48 MHz, the SAM D21 at 1 MHz. Enter the clock your
+  code runs at; configure warns if it differs from the reset clock.
+- **FPU:** XC32's startup code switches on the Cortex-M4F/M7 FPU. The pack's GCC startup
+  code does not, so `gcc` builds use software floating point. BARR-C asks you to avoid
+  floating point anyway.
+- **Fuses:** the SAM "fuses" are the NVM user page (`atsame5 userpage`, BOOTPROT,
+  security bit). The Makefile never writes them, and Claude Code is blocked from it.
+- **printf:** `gcc` builds link newlib-nano without system calls. To use `printf`, write
+  `_write()` for your UART, or add `--specs=nosys.specs` in `mk/sam.mk`.
+- **PIC32MX/MZ (MIPS):** XC32 compiles for them too, but the Atmel-ICE cannot program
+  them (they need a PICkit, Snap or ICD), so they are not in the picker.
 
 ## Coding standard
 
@@ -155,7 +214,7 @@ needs a human review: [docs/CODING-STANDARD.md](docs/CODING-STANDARD.md).
 
 `make docs` writes HTML with call and include graphs to `build/docs/html`.
 The start page is [docs/mainpage.md](docs/mainpage.md). Write Doxygen comments in the
-style of [src/main.c](src/main.c): type `/**` above a function and press Enter.
+style of [src/avr/main.c](src/avr/main.c): type `/**` above a function and press Enter.
 
 ## AI-assisted development (Claude Code)
 
@@ -169,12 +228,16 @@ terms of the plan you use.
 
 ```
 .devcontainer/             Dockerfile, devcontainer.json
-.vscode/                   tasks, F5 debug launch, IntelliSense config
+.vscode/                   tasks, F5 debug launches (AVR, SAM), IntelliSense config
 docs/                      setup guides, udev rules, coding standard, licenses, Doxygen main page
 include/                   public headers (empty for now)
-scripts/configure.sh       MCU / compiler / probe configuration
+mk/avr.mk mk/sam.mk        architecture rules: compiler flags, flash, debug, lint settings
+scripts/configure.sh       MCU / compiler / probe configuration (SAM: configure-sam.sh)
+scripts/install-xc*.sh     MPLAB XC8 / XC32 installers (into the /opt/microchip volume)
+scripts/install-pack.sh    Device Family Pack / ARM.CMSIS installer
 scripts/barr_check.py      BARR-C:2018 rule checker
-src/                       firmware sources (main.c: blink example)
+src/                       shared firmware sources
+src/avr/ src/sam/          per-architecture sources (main.c: blink examples)
 .clang-format .clang-tidy  coding standard (layout / checks)
 cppcheck-suppressions.txt  justified cppcheck suppressions
 Doxyfile                   Doxygen settings
@@ -189,19 +252,24 @@ configuration) are not committed; see `.gitignore`.
 ## Tools and licenses
 
 All default tools are open source and allow commercial use of the firmware you build.
-One obligation reaches your product: include the **avr-libc BSD copyright notice** in
-your product documentation. Details per tool: [docs/LICENSES.md](docs/LICENSES.md).
+What reaches your product are copyright notices for your product documentation:
+**avr-libc** (BSD) for AVR; **CMSIS** and the pack's startup code (Apache-2.0), plus
+**newlib** for gcc builds, for SAM. Details per tool: [docs/LICENSES.md](docs/LICENSES.md).
 
 | Job | Tool | Version policy |
 |---|---|---|
 | Compile | avr-gcc + binutils-avr / avr-libc | Ubuntu 26.04 packages; not pinned |
 | Flash, fuses | avrdude | Ubuntu 26.04 package; not pinned |
 | Debug | AVaRICE + avr-gdb | Ubuntu 26.04 packages; not pinned |
+| SAM compile | arm-none-eabi-gcc + newlib-nano | Ubuntu 26.04 packages; not pinned |
+| SAM flash, debug | OpenOCD + gdb-multiarch | Ubuntu 26.04 packages; not pinned |
+| SAM device support | Device Family Pack + ARM.CMSIS 5.8.0 | Installed on demand into a volume; versions pinned per family in `scripts/configure-sam.sh` |
 | Format, checks | clang-format, clang-tidy | Ubuntu 26.04 packages; not pinned |
 | BARR-C:2018 checks | scripts/barr_check.py + cppcheck (bugs) | Project script / Ubuntu 26.04 package |
 | Documentation | Doxygen + Graphviz | Ubuntu 26.04 packages; not pinned |
 | AI assistant | Claude Code (dev container feature) | latest, auto-updates |
 | Optional compiler | MPLAB XC8 | Installed on demand into a volume (default version 3.10) |
+| Optional compiler | MPLAB XC32 | Installed on demand into a volume (default version 6.00) |
 
 The Dockerfile installs packages from Ubuntu 26.04 without version pins, so the exact
 tool versions can change when the image is rebuilt. Check the installed version with
@@ -209,7 +277,7 @@ the tool's `--version` option when reproducing a build.
 
 ## Hardware notes
 
-- `src/main.c` assumes an LED on **PB7** and a 16 MHz crystal (Arduino-Mega style). Adjust
+- `src/avr/main.c` assumes an LED on **PB7** and a 16 MHz crystal (Arduino-Mega style). Adjust
   for your board.
 - A new ATmega640 runs at **1 MHz** (internal 8 MHz / 8). Choose clock `1000000` until the
   clock fuses are set, or JTAG/ISP will be too fast.

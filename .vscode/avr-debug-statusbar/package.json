@@ -1,8 +1,8 @@
 {
   "name": "avr-debug-statusbar",
   "displayName": "AVR Debug Status Bar",
-  "description": "Adds a status bar button to start supported AVR debug sessions.",
-  "version": "0.1.0",
+  "description": "Adds a status bar button to start supported AVR and SAM debug sessions.",
+  "version": "0.2.0",
   "publisher": "avr-vscode-development",
   "repository": {
     "type": "git",
@@ -25,7 +25,7 @@
     "commands": [
       {
         "command": "avrDebugStatusbar.start",
-        "title": "Start AVR Debugging"
+        "title": "Start Firmware Debugging"
       }
     ]
   }

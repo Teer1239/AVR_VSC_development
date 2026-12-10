@@ -1,7 +1,21 @@
 const vscode = require("vscode");
 
-const DEBUG_INTERFACES = new Set(["jtag", "pdi", "debugwire"]);
-const LAUNCH_CONFIGURATION = "Debug AVR (Atmel-ICE)";
+// Per architecture (ARCH in project.mk): interfaces that can debug, the launch
+// configuration in .vscode/launch.json, and the button label.
+const TARGETS = {
+  avr: {
+    interfaces: new Set(["jtag", "pdi", "debugwire"]),
+    launch: "Debug AVR (Atmel-ICE)",
+    label: "AVR",
+    requirement: "the Atmel-ICE with JTAG, PDI, or debugWIRE",
+  },
+  sam: {
+    interfaces: new Set(["swd"]),
+    launch: "Debug SAM (Atmel-ICE)",
+    label: "SAM",
+    requirement: "the Atmel-ICE over SWD",
+  },
+};
 
 function readSetting(text, name) {
   const match = text.match(
@@ -15,8 +29,12 @@ async function activate(context) {
     vscode.StatusBarAlignment.Left,
     100,
   );
-  item.text = "$(debug-start) Debug AVR";
-  item.tooltip = "Start the AVR debug session";
+  let target = TARGETS.avr;
+  const showTarget = () => {
+    item.text = `$(debug-start) Debug ${target.label}`;
+    item.tooltip = `Start the ${target.label} debug session`;
+  };
+  showTarget();
   item.command = "avrDebugStatusbar.start";
   context.subscriptions.push(item);
 
@@ -31,10 +49,13 @@ async function activate(context) {
       const uri = vscode.Uri.joinPath(folder.uri, "project.mk");
       const contents = await vscode.workspace.fs.readFile(uri);
       const config = new TextDecoder().decode(contents);
+      const arch = readSetting(config, "ARCH") ?? "avr";
+      target = TARGETS[arch] ?? TARGETS.avr;
+      showTarget();
       const probe = readSetting(config, "PROBE");
       const debugInterface = readSetting(config, "INTERFACE");
       const supported =
-        probe === "atmelice" && DEBUG_INTERFACES.has(debugInterface);
+        probe === "atmelice" && target.interfaces.has(debugInterface);
       if (supported) {
         item.show();
       } else {
@@ -43,9 +64,9 @@ async function activate(context) {
       return supported;
     } catch (error) {
       item.hide();
-      console.error("Unable to read project.mk for AVR debug availability.", error);
+      console.error("Unable to read project.mk for debug availability.", error);
       vscode.window.showErrorMessage(
-        `Unable to read project.mk; the AVR Debug button is unavailable: ${error}`,
+        `Unable to read project.mk; the Debug button is unavailable: ${error}`,
       );
       return false;
     }
@@ -55,7 +76,7 @@ async function activate(context) {
     const folder = vscode.workspace.workspaceFolders?.[0];
     if (!folder || !(await isDebugSupported())) {
       vscode.window.showErrorMessage(
-        "AVR debugging requires the Atmel-ICE with JTAG, PDI, or debugWIRE.",
+        `${target.label} debugging requires ${target.requirement}.`,
       );
       return;
     }
@@ -63,17 +84,17 @@ async function activate(context) {
     try {
       const started = await vscode.debug.startDebugging(
         folder,
-        LAUNCH_CONFIGURATION,
+        target.launch,
       );
       if (!started) {
         vscode.window.showErrorMessage(
-          "VS Code could not start the AVR debug session.",
+          `VS Code could not start the ${target.label} debug session.`,
         );
       }
     } catch (error) {
-      console.error("Unable to start the AVR debug session.", error);
+      console.error(`Unable to start the ${target.label} debug session.`, error);
       vscode.window.showErrorMessage(
-        `Unable to start the AVR debug session: ${error}`,
+        `Unable to start the ${target.label} debug session: ${error}`,
       );
     }
   };

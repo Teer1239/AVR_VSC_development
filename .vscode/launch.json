@@ -24,6 +24,40 @@
           "ignoreFailures": false
         }
       ]
+    },
+    {
+      "name": "Debug SAM (Atmel-ICE)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/firmware.elf",
+      "cwd": "${workspaceFolder}",
+      "stopAtEntry": true,
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb-multiarch",
+      "miDebuggerServerAddress": "localhost:4242",
+      "debugServerPath": "/usr/bin/make",
+      "debugServerArgs": "gdbserver",
+      "debugServerCwd": "${workspaceFolder}",
+      "serverStarted": "Listening on port [0-9]+ for gdb connections",
+      "serverLaunchTimeout": 30000,
+      "preLaunchTask": "Build",
+      "postRemoteConnectCommands": [
+        {
+          "description": "Halt the target",
+          "text": "monitor reset halt",
+          "ignoreFailures": false
+        },
+        {
+          "description": "Load firmware onto the target",
+          "text": "load",
+          "ignoreFailures": false
+        },
+        {
+          "description": "Reset into the new firmware and halt",
+          "text": "monitor reset halt",
+          "ignoreFailures": false
+        }
+      ]
     }
   ]
 }
