@@ -24,7 +24,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PACKS="${PACKS_DIR:-/opt/microchip/packs}"
 CMSIS_VERSION="5.8.0"
 
-die() { echo "ERROR: $*" >&2; exit 1; }
+die() { echo "ERROR: $*" >&2; echo "project.mk was not changed." >&2; exit 1; }
 
 # 1. Family table. DFP versions are ones that are also on Microchip's GitHub mirror
 #    (scripts/install-pack.sh falls back to it). RESET_HZ: core clock out of reset.
