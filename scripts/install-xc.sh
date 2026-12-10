@@ -65,7 +65,7 @@ MSG
     $SUDO chmod +x "$run"
 
     # Options differ between installer versions (XC32 v6 dropped --netservername;
-    # --ModifyAll 0 keeps it from changing the system PATH, the Makefile finds it),
+    # XC32 v6 also offers --ModifyAll, which we set to 0 as tested by hand),
     # so pass only the ones this installer lists in --help.
     if [ -n "${XC_INSTALLER_ARGS:-}" ]; then
         read -r -a args <<<"$XC_INSTALLER_ARGS"
