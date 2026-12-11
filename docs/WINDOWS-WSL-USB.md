@@ -22,6 +22,8 @@ Windows USB  ──usbipd──▶  WSL2 Ubuntu  ──bind mount──▶  dev 
    USB devices attached with usbipd reach its containers.*
 
 3. **usbipd-win** (PowerShell): `winget install usbipd`
+   *Prefer a GUI?* See [Optional: WSL USB Manager (GUI)](#optional-wsl-usb-manager-gui)
+   below; its installer also installs usbipd-win.
 
 4. **Permissions** inside WSL Ubuntu:
    ```bash
@@ -70,6 +72,37 @@ Check in WSL: `lsusb -d 03eb:2141` (Atmel-ICE) or `lsusb -d 03eb:2104` (AVR-ISP-
 - `stk500v2_ReceiveMessage(): timeout` usually means the ISP clock is too fast for the
   chip: pick the real clock (e.g. 1000000 for a new chip) in *Configure project*, which
   slows the programmer down to match.
+
+## Optional: WSL USB Manager (GUI)
+
+If you would rather click than type `usbipd` commands,
+[WSL USB Manager](https://gitlab.com/alelec/wsl-usb-gui) (project name *wsl-usb-gui*) is a
+Windows GUI on top of usbipd-win. It runs the same `usbipd bind` / `attach` / `detach`
+commands for you, so everything else in this guide stays the same and you can switch
+between GUI and command line at any time.
+
+- **Install:** download the `.msi` from the
+  [releases page](https://gitlab.com/alelec/wsl-usb-gui/-/releases) (latest at the time of
+  writing: v5.8.0, July 2025) and run it. The installer bundles usbipd-win, so step 3 is
+  not needed if you use it.
+- **License:** GPL-2.0. It is a host-side helper on your PC only; nothing from it is built
+  into the container or your firmware, so it places no obligations on products you sell.
+  usbipd-win (GPL-3.0, also host-side only) is installed alongside it.
+- **Attach a probe:** select *Atmel-ICE CMSIS-DAP* or *AVRISP mkII* in the top pane and
+  press **Attach**. The first time, Windows asks for administrator rights to bind the
+  device (same as `usbipd bind`).
+- **Detach:** select it in the middle pane (forwarded devices) and press **Detach** to give
+  the probe back to Windows tools.
+- **Auto-attach:** right-click the probe, choose *Auto-Attach* and pick "this device on any
+  port". It then reattaches on every replug, like `usbipd attach --auto-attach`, as long as
+  the app runs (closing the window keeps it in the system tray).
+- **Permissions:** keep using this project's udev rule (step 4). The app's own
+  *WSL: Grant User Permissions* menu item writes a separate rule
+  (`/etc/udev/rules.d/99-wsl-usb-gui.rules`, mode 0666, default WSL distro only); you do
+  not need it, and it is less strict than `99-avr-probes.rules`.
+
+Not yet tested with this project's dev container; the command-line steps above are the
+verified path.
 
 ## Open the project
 

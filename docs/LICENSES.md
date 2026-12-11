@@ -51,6 +51,8 @@ the projects' license files and Microchip's web pages.*
 | cppcheck | GPL-3.0 | Checking tool only; no effect on your code. |
 | `scripts/barr_check.py` | Part of this project | Written for this project; BARR-C:2018 itself is © Barr Group and free to download, so the rule texts are not copied, only rule numbers. |
 | Claude Code (CLI + VS Code extension) | Proprietary, Anthropic's terms | Installed by the dev container feature when the container is built; don't publish an image that contains it. Code it writes for you is yours to use under Anthropic's Commercial Terms (Team/Enterprise/API); check the terms of the plan you use. Commercial plans don't train on your code. |
+| usbipd-win (Windows host only) | GPL-3.0 | Forwards the probe from Windows to WSL2. Runs on your PC, nothing of it reaches the container or firmware. |
+| WSL USB Manager / wsl-usb-gui (Windows host, optional) | GPL-2.0 | GUI for usbipd-win, see [WINDOWS-WSL-USB.md](WINDOWS-WSL-USB.md#optional-wsl-usb-manager-gui). Host-side tool only; no obligations for your products. |
 | VS Code C/C++ extension (`ms-vscode.cpptools`) | Microsoft license | Free to use with VS Code for commercial work; it may only be used with Microsoft's VS Code products. |
 
 ## Sharing the container image
