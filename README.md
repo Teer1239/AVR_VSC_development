@@ -33,7 +33,7 @@ Other chips are one menu choice away. Works on **Windows (WSL2)** and **Linux**.
 |---|---|---|
 | Docker | Docker Engine inside WSL2 Ubuntu (recommended) | Docker Engine (not rootless) |
 | Editor | VS Code + **WSL** + **Dev Containers** extensions | VS Code + **Dev Containers** extension |
-| USB to container | [usbipd-win](docs/WINDOWS-WSL-USB.md) | nothing extra |
+| USB to container | [usbipd-win](docs/WINDOWS-WSL-USB.md) (command line, or the optional [WSL USB Manager GUI](docs/WINDOWS-WSL-USB.md#optional-wsl-usb-manager-gui)) | nothing extra |
 | Probe permissions | [`docs/99-avr-probes.rules`](docs/99-avr-probes.rules) in WSL | same file on the host |
 
 macOS is not supported for flashing/debugging (Docker on macOS has no USB access).
